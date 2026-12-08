@@ -125,7 +125,7 @@ async def test_session_identity_mismatch_blocks_creation(hass, provider):
     provider.mismatched_header = True
     result, _ = await finish(hass, await start(hass))
     assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "cannot_connect"
+    assert result["reason"] == "student_session_failed"
 
 
 async def test_multiple_schools(hass, provider):

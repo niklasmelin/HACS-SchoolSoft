@@ -7,7 +7,14 @@ import aiohttp
 from homeassistant.helpers.aiohttp_client import async_create_clientsession, async_get_clientsession
 
 from .const import HTTP_TIMEOUT
-from .errors import AccessError, AuthenticationError, RateLimitError, SchemaError, SchoolSoftError
+from .errors import (
+    AccessError,
+    AuthenticationError,
+    FailureReason,
+    RateLimitError,
+    SchemaError,
+    SchoolSoftError,
+)
 from .models import parse_lessons, parse_lunch, parse_work
 
 
@@ -36,7 +43,9 @@ async def request(
             ) as response:
                 status = response.status
                 if auth and status in (400, 401, 403, 404):
-                    raise AuthenticationError("SchoolSoft rejected authorization credentials")
+                    raise AuthenticationError(
+                        "SchoolSoft rejected authorization credentials", http_status=status
+                    )
                 if status == 429:
                     try:
                         delay = min(3600, max(1, float(response.headers.get("Retry-After", "60"))))
@@ -44,17 +53,28 @@ async def request(
                         delay = 60
                     raise RateLimitError(delay)
                 if status in (401, 403):
-                    raise AccessError("SchoolSoft refused this resource or session")
+                    raise AccessError(
+                        "SchoolSoft refused this resource or session", http_status=status
+                    )
                 if exchange and status in (200, 302, 303):
                     return set(response.cookies)
                 if status != 200:
-                    raise SchoolSoftError(f"SchoolSoft request failed (HTTP {status})")
+                    raise SchoolSoftError(
+                        f"SchoolSoft request failed (HTTP {status})",
+                        reason=FailureReason.HTTP_ERROR,
+                        http_status=status,
+                    )
                 try:
                     return await response.json()
                 except ValueError, aiohttp.ContentTypeError:
-                    raise SchemaError("SchoolSoft returned invalid JSON or a login page") from None
+                    raise SchemaError(
+                        "SchoolSoft returned invalid JSON or a login page",
+                        reason=FailureReason.INVALID_JSON,
+                    ) from None
     except TimeoutError, aiohttp.ClientError:
-        raise SchoolSoftError("SchoolSoft connection failed or timed out") from None
+        raise SchoolSoftError(
+            "SchoolSoft connection failed or timed out", reason=FailureReason.CONNECTION_FAILED
+        ) from None
 
 
 class SchoolSoftClient:
@@ -117,7 +137,10 @@ class StudentClient:
             },
         )
         if not {"JSESSIONID", "hash"} <= cookies:
-            raise AccessError("Student session cookies were not issued")
+            raise AccessError(
+                "Student session cookies were not issued",
+                reason=FailureReason.MISSING_SESSION_COOKIES,
+            )
         session = await request(self.session, self.base + "/rest-api/session")
         if (
             not isinstance(session, dict)
@@ -126,14 +149,20 @@ class StudentClient:
             or session["organization"].get("id") != choice.org_id
             or session["userType"].get("id") != 2
         ):
-            raise AccessError("Student school or guardian role did not match")
+            raise AccessError(
+                "Student school or guardian role did not match",
+                reason=FailureReason.GUARDIAN_ROLE_MISMATCH,
+            )
         header = await request(self.session, self.base + "/rest-api/parent/header/parent")
         if (
             not isinstance(header, dict)
             or header.get("currentChildId") != choice.child_id
             or header.get("currentOrgId") != choice.org_id
         ):
-            raise AccessError("Selected student identity did not match")
+            raise AccessError(
+                "Selected student identity did not match",
+                reason=FailureReason.STUDENT_IDENTITY_MISMATCH,
+            )
         self.ready = True
 
     async def async_get(self, path):

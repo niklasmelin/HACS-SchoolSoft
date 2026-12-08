@@ -4,6 +4,9 @@ HACS custom integration for SchoolSoft guardian accounts, targeting Home Assista
 Core **2026.12.1**. Each student gets two calendars and three sensors. Lunch is
 shared once per school. The original Python proof of concept is retained below.
 
+Current version: **0.1.1**. This patch adds specific post-login setup messages and
+diagnostic log codes without credentials. See [setup troubleshooting](HOME_ASSISTANT.md#diagnose-setup-after-the-browser-returns).
+
 - [Installation, entities, browser login, and credential storage](HOME_ASSISTANT.md)
 - [Development plan and acceptance gates](development-plan.md)
 - [Protocol architecture and attributed source examples](architecture.md)
@@ -12,8 +15,10 @@ shared once per school. The original Python proof of concept is retained below.
 The integration uses Home Assistant's external browser callback and native token
 storage. Local framework tests and simulated HTTP providers exercise the code;
 the existing live SchoolSoft evidence belongs to the standalone demo. **Live
-SchoolSoft acceptance of an HTTPS Home Assistant callback and production token
-renewal remain acceptance checks.** See [validation.md](validation.md) for the
+Home Assistant post-login setup and production token renewal remain acceptance
+checks.** A browser return to public HTTPS HA has been reported, followed by a
+setup error; the exact failing API stage is still unconfirmed.
+See [validation.md](validation.md) for the
 separate local and GitHub Actions results.
 
 For a local install, run `python3 script/build.py`, extract the resulting ZIP into

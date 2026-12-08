@@ -67,6 +67,7 @@ def provider(aioclient_mock):
         focus = None
         mismatched_header = False
         token_status = 200
+        token_response = None
 
         async def respond(self, method, url, data):
             path = url.path.removeprefix("/nacka")
@@ -85,6 +86,8 @@ def provider(aioclient_mock):
                     "refresh_token": "ROTATED_REFRESH",
                     "expires": 3600,
                 }
+                if self.token_response is not None:
+                    result = self.token_response
             elif path == "/eva-apps/auth/login/parent":
                 self.focus = int(aioclient_mock.mock_calls[-1][3]["childInFocus"])
                 cookies = {"JSESSIONID": f"session-{self.focus}", "hash": f"hash-{self.focus}"}

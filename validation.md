@@ -6,10 +6,10 @@ The framework environment is `.venv-ha`; the original CLI uses `.venv`.
 
 | Check | Result | What it establishes |
 | --- | --- | --- |
-| Official HA framework suite | **49 passed**, 90% combined statement/branch coverage | Real loader, native callback, config entries, registries, platforms, calendar/actions, persistence, lifecycle; synthetic SchoolSoft service. |
+| Official HA framework suite | **64 passed**, 91% combined statement/branch coverage for 0.1.1 | Real loader, native callback, config entries, registries, platforms, calendar/actions, persistence, lifecycle, and stage-specific setup diagnostics; synthetic SchoolSoft service. |
 | Extracted ZIP installation | **6 passed** | Runtime is self-contained and loads from a fresh directory without the checkout's integration code. |
 | Standalone MVP regressions | **47 passed** | Original demo behavior remains intact. |
-| Ruff lint and formatting | Passed; 22 Python files formatted | Static issues and formatting checked for integration, tests, and scripts. |
+| Ruff lint and formatting | Passed; 23 Python files formatted | Static issues and formatting checked for integration, tests, and scripts. |
 | `pip check` in HA environment | Passed | Installed pinned HA/test dependencies have no declared conflicts. |
 | Official hassfest, Core tag 2026.12.1 | **1 integration, 0 invalid integrations** | All applicable validator plugins run, including manifest, translations, config flow, dependencies, services, and brand image checks. |
 | Git remote and identity | Verified | Origin is the supplied repository; author name/email come from `.git/config`. Global identity was not changed. |
@@ -113,9 +113,39 @@ and zero invalid integrations. Ruff and all six clean-installation tests passed.
 The rebuilt ZIP was checked to include both exact exports and exclude the source
 artwork. The README displays the icon immediately before Standalone Python MVP.
 
+## Post-login diagnostic patch 0.1.1
+
+The owner reports Home Assistant Core 2026.12.1, a successful browser return from
+SchoolSoft, a generic setup error, and no corresponding Core log entry. The
+0.1.0 flow caught expected API/schema failures and returned `cannot_connect`
+without logging the failed stage. The report narrows the failure to post-login
+setup; it does not prove which provider request or response caused it.
+
+Version 0.1.1 adds translated setup reasons and warning-level diagnostics with
+fixed stage/reason codes and validated HTTP status only. Token exchange, token
+normalization (including missing refresh token), guardian profile, shared school
+memberships, and student-session verification are distinguished. Raw exception
+messages, bodies, identifiers, callback state/codes, cookies, and token values
+are excluded from the integration's new log lines. The callback credentials
+supplied during troubleshooting were not replayed or copied into project files.
+
+Fifteen additional tests cover failed HTTP requests, malformed/absent token
+fields, membership and identity failures, retry after school selection, transport
+error redaction, and suppression of arbitrary diagnostic text. A native callback
+test includes the extra `redirect_uri` query field and confirms that a 200
+callback response can precede a later token-exchange failure. These tests are
+synthetic and are not a diagnosis of the owner's provider response.
+
+The full suite passes **64 tests**, with **91% combined statement/branch
+coverage**. All six extracted-ZIP installation tests, Ruff, translation checks,
+and the official target-release hassfest validator pass. Manifest and code
+versions both read `0.1.1`; the rebuilt ZIP uses that version. A fresh live
+attempt is required to obtain the exact stage and reason and resolve the
+underlying account/API problem. End-to-end live HA setup remains unverified.
+
 ## Installation artifact
 
-`dist/schoolsoft-0.1.0.zip` is built by `script/build.py`. It contains only
+`dist/schoolsoft-0.1.1.zip` is built by `script/build.py`. It contains only
 `custom_components/schoolsoft/` runtime files, translations, services, manifest,
 brand icon, and GPLv3 license text. The archive excludes the demo, tests, virtual environments,
 caches, config-entry storage, and response captures. ZIP timestamps/order are

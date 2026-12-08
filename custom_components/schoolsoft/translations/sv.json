@@ -24,14 +24,22 @@
     "error": {
       "invalid_tenant": "Ange adressdelen, inte en webbadress.",
       "invalid_school": "Välj en behörig gemensam skola.",
-      "cannot_connect": "SchoolSoft kunde inte nås eller returnerade data som inte stöds."
+      "cannot_connect": "SchoolSoft kunde inte nås eller returnerade data som inte stöds.",
+      "school_memberships_failed": "Vårdnadshavarprofilen togs emot, men behöriga elever och en gemensam skola kunde inte fastställas. Kontrollera HA-loggen.",
+      "student_session_failed": "Vårdnadshavarprofilen togs emot, men en elevsession kunde inte öppnas och verifieras. Kontrollera åtkomst från app i SchoolSoft och HA-loggen."
     },
     "abort": {
       "invalid_state": "Inloggningssvaret är ogiltigt eller har upphört. Börja om.",
       "invalid_auth": "SchoolSoft nekade inloggningen.",
       "cannot_connect": "SchoolSoft kunde inte nås eller returnerade data som inte stöds. Förnybara uppgifter och en gemensam skola krävs.",
       "unique_id_mismatch": "Logga in på samma vårdnadshavarkonto.",
-      "already_configured": "Vårdnadshavarkontot är redan konfigurerat."
+      "already_configured": "Vårdnadshavarkontot är redan konfigurerat.",
+      "token_exchange_failed": "Webbinloggningen återkom till Home Assistant, men begäran om inloggningsuppgifter från SchoolSoft misslyckades. Kontrollera steget token_exchange i HA-loggen.",
+      "invalid_token_response": "SchoolSoft returnerade oanvändbara inloggningsuppgifter: åtkomsttoken eller giltighetstid saknas eller stöds inte. Kontrollera orsaken i HA-loggen.",
+      "missing_refresh_token": "SchoolSoft returnerade ingen förnyelsetoken. Integrationen kräver en förnybar inloggning. Kontrollera åtkomst från app i SchoolSoft och försök logga in igen.",
+      "guardian_profile_failed": "Inloggningsuppgifterna togs emot, men vårdnadshavarprofilen kunde inte hämtas. Kontrollera SchoolSoft-adressdelen, behörigheten och HA-loggen.",
+      "school_memberships_failed": "Vårdnadshavarprofilen togs emot, men behöriga elever och en gemensam skola kunde inte fastställas. Kontrollera HA-loggen.",
+      "student_session_failed": "Vårdnadshavarprofilen togs emot, men en elevsession kunde inte öppnas och verifieras. Kontrollera åtkomst från app i SchoolSoft och HA-loggen."
     }
   },
   "entity": {

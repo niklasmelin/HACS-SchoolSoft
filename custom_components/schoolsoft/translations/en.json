@@ -24,14 +24,22 @@
     "error": {
       "invalid_tenant": "Enter a tenant slug, not a URL.",
       "invalid_school": "Choose an authorized common school.",
-      "cannot_connect": "SchoolSoft could not be reached or returned unsupported data."
+      "cannot_connect": "SchoolSoft could not be reached or returned unsupported data.",
+      "school_memberships_failed": "The guardian profile was received, but authorized students and a shared school could not be resolved. Check the HA log.",
+      "student_session_failed": "The guardian profile was received, but a student session could not be opened and verified. Check SchoolSoft app access and the HA log."
     },
     "abort": {
       "invalid_state": "The login callback is invalid or expired. Start setup again.",
       "invalid_auth": "SchoolSoft rejected the login.",
       "cannot_connect": "SchoolSoft could not be reached or returned unsupported data. A renewable token and a common school are required.",
       "unique_id_mismatch": "Sign in to the same guardian account.",
-      "already_configured": "This guardian account is already configured."
+      "already_configured": "This guardian account is already configured.",
+      "token_exchange_failed": "Browser sign-in returned to Home Assistant, but the token request to SchoolSoft failed. Check the HA log for the token_exchange stage.",
+      "invalid_token_response": "SchoolSoft returned unusable login data: the access token or expiry is missing or unsupported. Check the HA log for the exact reason.",
+      "missing_refresh_token": "SchoolSoft returned no refresh token. This integration requires a renewable login. Check SchoolSoft app access and try signing in again.",
+      "guardian_profile_failed": "Login tokens were received, but the guardian profile could not be loaded. Check the tenant, guardian access, and the HA log.",
+      "school_memberships_failed": "The guardian profile was received, but authorized students and a shared school could not be resolved. Check the HA log.",
+      "student_session_failed": "The guardian profile was received, but a student session could not be opened and verified. Check SchoolSoft app access and the HA log."
     }
   },
   "entity": {

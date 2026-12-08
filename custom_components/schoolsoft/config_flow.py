@@ -11,7 +11,13 @@ from homeassistant.setup import async_setup_component
 
 from .api import SchoolSoftClient, tenant_base
 from .const import DOMAIN, FLOW_TIMEOUT
-from .errors import AuthenticationError, SchemaError, SchoolSelectionRequired, SchoolSoftError
+from .errors import (
+    AuthenticationError,
+    FailureReason,
+    SchemaError,
+    SchoolSelectionRequired,
+    SchoolSoftError,
+)
 from .models import parse_profile
 from .oauth import SchoolSoftOAuth
 
@@ -32,6 +38,7 @@ class ConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         self._token = None
         self._schools = {}
         self._auth_abort_reason = None
+        self._setup_stage = None
 
     @property
     def logger(self):
@@ -95,12 +102,15 @@ class ConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         if not isinstance(data, dict) or not isinstance(data.get("code"), str) or not data["code"]:
             return self.async_abort(reason="invalid_state")
         try:
+            self._setup_stage = "token_exchange"
             self._token = await self.flow_impl.async_resolve_external_data(data)
             self.external_data = None
             self.flow_impl.code_verifier = ""
             api = SchoolSoftClient(self.hass, self.tenant)
+            self._setup_stage = "guardian_profile"
             self._profile = await api.async_profile(self._token["access_token"])
             try:
+                self._setup_stage = "school_memberships"
                 org_id = (
                     self._get_reauth_entry().data["org_id"]
                     if self.source == config_entries.SOURCE_REAUTH
@@ -111,10 +121,34 @@ class ConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
                 self._schools = error.schools
                 return await self.async_step_school()
             return await self._async_finish(choices)
-        except AuthenticationError:
-            return self.async_abort(reason="invalid_auth")
-        except SchoolSoftError:
-            return self.async_abort(reason="cannot_connect")
+        except SchoolSoftError as error:
+            return self.async_abort(reason=self._setup_failure_reason(error))
+
+    def _setup_failure_reason(self, error):
+        """Log fixed diagnostic codes, never an exception/body/URL or credentials."""
+        _LOGGER.warning(
+            "SchoolSoft setup failed at %s (reason=%s, http_status=%s)",
+            self._setup_stage,
+            error.reason.value,
+            error.http_status if error.http_status is not None else "none",
+        )
+        if isinstance(error, AuthenticationError):
+            return "invalid_auth"
+        if self._setup_stage == "token_exchange":
+            if error.reason is FailureReason.MISSING_REFRESH_TOKEN:
+                return "missing_refresh_token"
+            if error.reason in {
+                FailureReason.INVALID_TOKEN_RESPONSE,
+                FailureReason.MISSING_ACCESS_TOKEN,
+                FailureReason.INVALID_TOKEN_EXPIRY,
+            }:
+                return "invalid_token_response"
+            return "token_exchange_failed"
+        return {
+            "guardian_profile": "guardian_profile_failed",
+            "school_memberships": "school_memberships_failed",
+            "student_session": "student_session_failed",
+        }.get(self._setup_stage, "cannot_connect")
 
     async def async_step_school(self, user_input=None):
         errors = {}
@@ -124,9 +158,10 @@ class ConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
                 errors["base"] = "invalid_school"
             else:
                 try:
+                    self._setup_stage = "school_memberships"
                     return await self._async_finish(parse_profile(self._profile, int(selected)))
-                except SchoolSoftError:
-                    errors["base"] = "cannot_connect"
+                except SchoolSoftError as error:
+                    errors["base"] = self._setup_failure_reason(error)
         return self.async_show_form(
             step_id="school",
             data_schema=vol.Schema(
@@ -155,6 +190,7 @@ class ConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         api = SchoolSoftClient(self.hass, self.tenant)
         student = api.student(first)
         try:
+            self._setup_stage = "student_session"
             await student.async_open(self._token["access_token"])
         finally:
             await student.async_close()

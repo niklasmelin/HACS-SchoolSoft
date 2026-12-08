@@ -648,6 +648,24 @@ The local result is not live verification that SchoolSoft accepts an arbitrary
 HA redirect, refreshes the tested account, or matches all UI status semantics.
 Those remain the final [acceptance gates](development-plan.md#7-live-acceptance-on-the-users-https-ha).
 
+### Post-login diagnostics in 0.1.1
+
+The owner reported a live return to HTTPS HA followed by the generic 0.1.0 setup
+error, on Core 2026.12.1. The error alone does not distinguish token exchange,
+token normalization, profile retrieval, shared-school parsing, or the verified
+student cookie session. The callback URL and credentials are not retained in
+this evidence record.
+
+Version 0.1.1 labels the four setup stages `token_exchange`, `guardian_profile`,
+`school_memberships`, and `student_session`. `SchoolSoftError` carries an optional
+fixed `FailureReason` enum and a validated HTTP status for diagnostics. Setup
+logs only those fields and the stage; it never logs the exception text or
+provider payload. Separate UI messages cover missing renewable credentials and
+malformed token data. Unknown diagnostic inputs fall back to a generic code.
+The protocol, signed-state callback validation, PKCE, refresh requirement, and
+guardian/student verification remain enforced. The new messages expose the
+failing stage for a fresh live attempt; they do not establish its cause in advance.
+
 Framework references: [HA OAuth helper at 2026.12.1](https://github.com/home-assistant/core/blob/2026.12.1/homeassistant/helpers/config_entry_oauth2_flow.py),
 [official HA test package](https://github.com/home-assistant/core/tree/2026.12.1/packages/pytest-homeassistant),
 [config flows](https://contributors.home-assistant.io/core/integrations/config-flow/),

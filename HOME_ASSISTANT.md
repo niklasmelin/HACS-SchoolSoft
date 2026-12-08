@@ -7,6 +7,8 @@ a Supervisor add-on. It uses HA's Python process, HTTP callback, configuration
 entries, devices, entities, calendars, and reauthentication flow. All runtime
 files are inside the integration directory; `demo.py` is not imported.
 
+Current integration version: **0.1.1**.
+
 Minimum and tested target: Home Assistant Core **2026.12.1**. Its Python
 requirement is at least 3.14.2; local tests use Python 3.14.4 and the matching
 official `pytest-homeassistant==2026.12.1` package. Earlier HA releases are not
@@ -25,7 +27,7 @@ For a local installation before publication:
 python3 script/build.py
 ```
 
-Extract `dist/schoolsoft-0.1.0.zip` into the HA configuration directory. The
+Extract `dist/schoolsoft-0.1.1.zip` into the HA configuration directory. The
 result must be `config/custom_components/schoolsoft/manifest.json`, not an extra
 nested repository directory. Restart Home Assistant. No YAML credentials or
 `configuration.yaml` integration section are required.
@@ -70,8 +72,42 @@ still need to be checked after pushing the changes.
 reachability. It does not prove that SchoolSoft accepts that application's
 redirect URI or returns refreshable credentials. The automatic path is
 implemented and tested against HA's actual callback with synthetic responses.
-The tested live demo used localhost; the public HA redirect still needs a live
-account check. There is no manual-code fallback or hosted relay in this version.
+The tested live demo used localhost. The owner has now reported a browser return
+to public HTTPS HA followed by a setup failure; this provides evidence of the
+return path, not successful token/profile/session verification. There is no
+manual-code fallback or hosted relay in this version.
+
+## Diagnose setup after the browser returns
+
+Version 0.1.1 replaces the generic post-login error with separate messages for
+token exchange, unsupported token fields, a missing refresh token, guardian
+profile retrieval, shared-school memberships, and student-session verification.
+It does not change SchoolSoft's authentication protocol or relax identity checks.
+
+When upgrading an existing installation, replace the integration directory with
+the new version (or update through HACS after the version is pushed), restart
+Home Assistant, then start a fresh setup flow. Old browser links contain one-use
+codes and flow state and cannot be reused after a restart or completed attempt.
+
+If setup fails again, open Settings → System → Logs. The `schoolsoft` logger now
+emits a line in this format:
+
+```text
+SchoolSoft setup failed at token_exchange (reason=missing_refresh_token, http_status=none)
+```
+
+This is a synthetic example, not the diagnosed cause of the owner's failure.
+The stage is one of `token_exchange`, `guardian_profile`, `school_memberships`,
+or `student_session`. The reason is a fixed code; HTTP status is numeric when
+available. Connection failures, invalid JSON, missing token fields, missing
+session cookies, guardian-role mismatch, and student identity mismatch have
+distinct codes. These log entries omit exception messages, provider bodies,
+URLs, callback codes/state, tokens, cookies, and student identifiers.
+
+Share the specific translated setup message or that sanitized SchoolSoft log
+line when troubleshooting. Do not copy the full callback URL or enable HTTP wire
+logging. A blank callback page/window closing can be normal; inspect the original
+HA setup dialog to find out whether the later API checks succeeded.
 
 ## Repeat setup or sign in again
 

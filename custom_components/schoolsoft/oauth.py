@@ -11,17 +11,23 @@ from yarl import URL
 
 from .api import request, tenant_base
 from .const import DOMAIN
-from .errors import AccessError, AuthenticationError, SchemaError
+from .errors import AccessError, AuthenticationError, FailureReason, SchemaError
 
 
 def normalize_token(data, previous=None):
     """Use provider expiry for scheduling, never JWT claims for account authorization."""
     if not isinstance(data, dict):
-        raise SchemaError("Invalid token response")
+        raise SchemaError("Invalid token response", reason=FailureReason.INVALID_TOKEN_RESPONSE)
     access = data.get("access_token")
     refresh = data.get("refresh_token", (previous or {}).get("refresh_token"))
-    if not isinstance(access, str) or not access or not isinstance(refresh, str) or not refresh:
-        raise SchemaError("SchoolSoft did not return usable renewable credentials")
+    if not isinstance(access, str) or not access:
+        raise SchemaError(
+            "SchoolSoft did not return an access token", reason=FailureReason.MISSING_ACCESS_TOKEN
+        )
+    if not isinstance(refresh, str) or not refresh:
+        raise SchemaError(
+            "SchoolSoft did not return a refresh token", reason=FailureReason.MISSING_REFRESH_TOKEN
+        )
     expires = data.get("expires_in", data.get("expires"))
     try:
         if expires is None:
@@ -33,7 +39,10 @@ def normalize_token(data, previous=None):
         if expires <= 0 or isinstance(data.get("expires_in", data.get("expires")), bool):
             raise ValueError
     except ValueError, TypeError, KeyError, OverflowError, jwt.PyJWTError:
-        raise SchemaError("SchoolSoft did not return usable token expiry") from None
+        raise SchemaError(
+            "SchoolSoft did not return usable token expiry",
+            reason=FailureReason.INVALID_TOKEN_EXPIRY,
+        ) from None
     return {
         "access_token": access,
         "refresh_token": refresh,
