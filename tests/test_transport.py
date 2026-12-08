@@ -5,10 +5,13 @@ from datetime import date
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+import pytest
 from aiohttp import web
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from custom_components.schoolsoft.api import SchoolSoftClient
 from custom_components.schoolsoft.models import parse_profile
+from custom_components.schoolsoft.oauth import SchoolSoftOAuth
 
 from .conftest import PROFILE
 
@@ -80,3 +83,58 @@ async def test_real_cookie_isolation(hass, aiohttp_server, monkeypatch, socket_e
         assert all(authorization is None for _, _, authorization in seen)
     finally:
         await asyncio.gather(*(client.async_close() for client in clients))
+
+
+@pytest.mark.parametrize("grant", ["code", "refresh_token"])
+async def test_real_token_posts_omit_automatic_content_type(
+    hass, aiohttp_server, socket_enabled, grant
+):
+    """Exercise aiohttp's actual header generation, which request mocks bypass."""
+    seen = []
+
+    async def token_endpoint(request):
+        seen.append((dict(request.headers), dict(request.query), await request.read()))
+        if "Content-Type" in request.headers:
+            return web.json_response({"error": "unsupported_media_type"}, status=415)
+        return web.json_response(
+            {
+                "access_token": "SYNTHETIC_ACCESS",
+                "refresh_token": "ROTATED_REFRESH",
+                "expires": 3600,
+            }
+        )
+
+    app = web.Application()
+    app.router.add_post("/rest-api/login/token", token_endpoint)
+    server = await aiohttp_server(app)
+    url = str(server.make_url("/rest-api/login/token"))
+    session = async_get_clientsession(hass)
+    # The unmodified empty POST reproduces the rejected wire format.
+    async with session.post(url, params={"clientId": "vApp", "grantType": grant}) as response:
+        assert response.status == 415
+    assert seen[0][0]["Content-Type"] == "application/octet-stream"
+
+    oauth = SchoolSoftOAuth(hass, "nacka")
+    oauth.token_url = url
+    verifier = oauth.code_verifier
+    if grant == "code":
+        token = await oauth.async_resolve_external_data({"code": "SYNTHETIC_CODE"})
+        expected = {
+            "clientId": "vApp",
+            "grantType": grant,
+            "code": "SYNTHETIC_CODE",
+            "codeVerifier": verifier,
+        }
+    else:
+        token = await oauth.async_refresh_token({"refresh_token": "SYNTHETIC_REFRESH"})
+        expected = {"clientId": "vApp", "grantType": grant, "refreshToken": "SYNTHETIC_REFRESH"}
+
+    assert token["access_token"] == "SYNTHETIC_ACCESS"
+    assert token["refresh_token"] == "ROTATED_REFRESH"
+    headers, query, body = seen[1]
+    assert "Content-Type" not in headers
+    assert headers["Accept"] == "application/json"
+    assert headers["Content-Length"] == "0"
+    assert body == b""
+    assert query == expected
+    assert "Content-Type" not in session.headers  # Shared HA defaults are unchanged.

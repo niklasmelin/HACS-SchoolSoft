@@ -25,7 +25,15 @@ def tenant_base(tenant):
 
 
 async def request(
-    session, url, *, method="GET", headers=None, params=None, exchange=False, auth=False
+    session,
+    url,
+    *,
+    method="GET",
+    headers=None,
+    params=None,
+    exchange=False,
+    auth=False,
+    skip_auto_headers=None,
 ):
     """Never include provider bodies or credential-bearing URLs in propagated errors."""
     try:
@@ -39,6 +47,7 @@ async def request(
                     **(headers or {}),
                 },
                 params=params,
+                skip_auto_headers=skip_auto_headers,
                 allow_redirects=False,
             ) as response:
                 status = response.status

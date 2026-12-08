@@ -7,7 +7,7 @@ a Supervisor add-on. It uses HA's Python process, HTTP callback, configuration
 entries, devices, entities, calendars, and reauthentication flow. All runtime
 files are inside the integration directory; `demo.py` is not imported.
 
-Current integration version: **0.1.1**.
+Current integration version: **0.1.2**.
 
 Minimum and tested target: Home Assistant Core **2026.12.1**. Its Python
 requirement is at least 3.14.2; local tests use Python 3.14.4 and the matching
@@ -27,7 +27,7 @@ For a local installation before publication:
 python3 script/build.py
 ```
 
-Extract `dist/schoolsoft-0.1.1.zip` into the HA configuration directory. The
+Extract `dist/schoolsoft-0.1.2.zip` into the HA configuration directory. The
 result must be `config/custom_components/schoolsoft/manifest.json`, not an extra
 nested repository directory. Restart Home Assistant. No YAML credentials or
 `configuration.yaml` integration section are required.
@@ -79,10 +79,18 @@ manual-code fallback or hosted relay in this version.
 
 ## Diagnose setup after the browser returns
 
-Version 0.1.1 replaces the generic post-login error with separate messages for
+Since version 0.1.1 the generic post-login error is replaced with separate messages for
 token exchange, unsupported token fields, a missing refresh token, guardian
 profile retrieval, shared-school memberships, and student-session verification.
 It does not change SchoolSoft's authentication protocol or relax identity checks.
+
+If the log says `token_exchange (reason=http_error, http_status=415)`, update to
+0.1.2. Aiohttp automatically adds `Content-Type: application/octet-stream` to
+empty POST requests, which the SchoolSoft token endpoint rejects. Version 0.1.2
+suppresses that generated header specifically for code exchange and refresh;
+the parameters remain in the query and the body remains empty. A live probe with
+an invalid synthetic code reproduced 415 with that header and returned 404 when
+it was omitted. The invalid code was never expected to authenticate.
 
 When upgrading an existing installation, replace the integration directory with
 the new version (or update through HACS after the version is pushed), restart

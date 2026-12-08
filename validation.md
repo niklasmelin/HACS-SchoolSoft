@@ -6,7 +6,7 @@ The framework environment is `.venv-ha`; the original CLI uses `.venv`.
 
 | Check | Result | What it establishes |
 | --- | --- | --- |
-| Official HA framework suite | **64 passed**, 91% combined statement/branch coverage for 0.1.1 | Real loader, native callback, config entries, registries, platforms, calendar/actions, persistence, lifecycle, and stage-specific setup diagnostics; synthetic SchoolSoft service. |
+| Official HA framework suite | **66 passed**, 91% combined statement/branch coverage for 0.1.2 | Real loader, native callback, config entries, registries, platforms, calendar/actions, persistence, lifecycle, setup diagnostics, and real HTTP token-header regression tests. |
 | Extracted ZIP installation | **6 passed** | Runtime is self-contained and loads from a fresh directory without the checkout's integration code. |
 | Standalone MVP regressions | **47 passed** | Original demo behavior remains intact. |
 | Ruff lint and formatting | Passed; 23 Python files formatted | Static issues and formatting checked for integration, tests, and scripts. |
@@ -143,9 +143,36 @@ versions both read `0.1.1`; the rebuilt ZIP uses that version. A fresh live
 attempt is required to obtain the exact stage and reason and resolve the
 underlying account/API problem. End-to-end live HA setup remains unverified.
 
+## Token media-type fix 0.1.2
+
+The next live attempt on 0.1.1 identified the failure as
+`token_exchange (reason=http_error, http_status=415)`. The installed aiohttp
+client inserts `Content-Type: application/octet-stream` when serializing an empty
+POST. The original Requests demo leaves that header absent. Request mocks used
+by the earlier login tests intercepted calls before real header serialization,
+so they did not detect this difference.
+
+Two controlled requests to Nacka's token endpoint used the same explicitly
+invalid synthetic code/verifier. With the octet-stream header the server returned
+415; with Content-Type absent it returned 404. No real code, refresh token,
+account credential, or callback URL was used. This reproduces the media-type
+rejection and does not establish a successful authenticated token exchange.
+
+Version 0.1.2 uses a per-request `skip_auto_headers={"Content-Type"}` for token
+exchange and refresh only. It preserves empty bodies, query parameters, shared
+session defaults, and existing authentication checks. Two new real loopback HTTP
+tests reproduce aiohttp's default 415 rejection, then accept the corrected code
+and refresh requests while asserting the actual headers, body, and parameters.
+
+The full suite passes **66 tests** with **91% combined statement/branch
+coverage**. All six extracted-ZIP installation tests, Ruff, and the official
+target-release hassfest validator pass. Both version declarations and the
+rebuilt `schoolsoft-0.1.2.zip` were verified. A fresh live guardian setup and
+subsequent real token renewal remain acceptance checks.
+
 ## Installation artifact
 
-`dist/schoolsoft-0.1.1.zip` is built by `script/build.py`. It contains only
+`dist/schoolsoft-0.1.2.zip` is built by `script/build.py`. It contains only
 `custom_components/schoolsoft/` runtime files, translations, services, manifest,
 brand icon, and GPLv3 license text. The archive excludes the demo, tests, virtual environments,
 caches, config-entry storage, and response captures. ZIP timestamps/order are

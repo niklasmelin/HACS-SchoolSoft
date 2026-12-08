@@ -98,6 +98,10 @@ class SchoolSoftOAuth(LocalOAuth2ImplementationWithPkce):
                 method="POST",
                 params=params,
                 auth=True,
+                # This endpoint uses query parameters and an empty body.
+                # aiohttp otherwise inserts application/octet-stream, which
+                # SchoolSoft rejects with HTTP 415.
+                skip_auto_headers={"Content-Type"},
             )
         except AccessError:
             raise AuthenticationError("SchoolSoft rejected authorization credentials") from None

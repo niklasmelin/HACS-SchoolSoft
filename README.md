@@ -4,8 +4,9 @@ HACS custom integration for SchoolSoft guardian accounts, targeting Home Assista
 Core **2026.12.1**. Each student gets two calendars and three sensors. Lunch is
 shared once per school. The original Python proof of concept is retained below.
 
-Current version: **0.1.1**. This patch adds specific post-login setup messages and
-diagnostic log codes without credentials. See [setup troubleshooting](HOME_ASSISTANT.md#diagnose-setup-after-the-browser-returns).
+Current version: **0.1.2**. This patch fixes HTTP 415 on token exchange and refresh
+by omitting an automatically generated Content-Type from empty token POSTs.
+It retains credential-free setup diagnostics. See [setup troubleshooting](HOME_ASSISTANT.md#diagnose-setup-after-the-browser-returns).
 
 - [Installation, entities, browser login, and credential storage](HOME_ASSISTANT.md)
 - [Development plan and acceptance gates](development-plan.md)

@@ -604,6 +604,12 @@ POST /{tenant}/rest-api/login/token?clientId=vApp&grantType=refresh_token&refres
 Accept: application/json
 ```
 
+The token POST body is empty. Since 0.1.2, the adapter uses aiohttp's
+`skip_auto_headers={"Content-Type"}` for token requests so it does not invent an
+`application/octet-stream` media type. Parameters remain in the URL query, as
+in the demo and pinned OAuth reference. Normal data reads retain the usual
+client defaults; this is a per-request override on the shared HA session.
+
 Observed/reference token shapes use `access_token`, `refresh_token`, and `expires`
 (seconds). The adapter also accepts `expires_in`; if expiry is omitted it reads
 JWT `exp` only as a refresh scheduling hint. A synthetic normalized HA entry is:
