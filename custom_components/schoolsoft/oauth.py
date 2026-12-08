@@ -10,7 +10,7 @@ from homeassistant.helpers.network import get_url
 from yarl import URL
 
 from .api import request, tenant_base
-from .const import DOMAIN
+from .const import CALLBACK_PATH, DOMAIN
 from .errors import AccessError, AuthenticationError, FailureReason, SchemaError
 
 
@@ -73,7 +73,7 @@ class SchoolSoftOAuth(LocalOAuth2ImplementationWithPkce):
     @property
     def redirect_uri(self):
         base = get_url(self.hass, require_ssl=True, allow_internal=False, prefer_cloud=True)
-        return base.rstrip("/") + "/auth/external/callback"
+        return base.rstrip("/") + CALLBACK_PATH
 
     async def async_generate_authorize_url(self, flow_id):
         native = URL(await super().async_generate_authorize_url(flow_id))

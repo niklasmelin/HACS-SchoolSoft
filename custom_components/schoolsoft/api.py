@@ -125,7 +125,9 @@ class StudentClient:
     async def async_close(self):
         self.ready = False
         self.session.cookie_jar.clear()
-        await self.session.close()
+        # HA owns the shared connector. Its close() wrapper warns and does not
+        # dispose this session; detach releases only our student wrapper.
+        self.session.detach()
 
     async def async_open(self, token):
         self.ready = False

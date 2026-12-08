@@ -138,3 +138,38 @@ async def test_real_token_posts_omit_automatic_content_type(
     assert body == b""
     assert query == expected
     assert "Content-Type" not in session.headers  # Shared HA defaults are unchanged.
+
+
+async def test_student_cleanup_preserves_shared_ha_connections(
+    hass, aiohttp_server, socket_enabled, caplog
+):
+    """Disposing one student must not break token/profile reads or other integrations."""
+    app = web.Application()
+
+    async def health(request):
+        return web.json_response({"ok": True})
+
+    app.router.add_get("/health", health)
+    server = await aiohttp_server(app)
+    shared = async_get_clientsession(hass)
+    connector = shared.connector
+    api = SchoolSoftClient(hass, "nacka")
+    students = [api.student(choice) for choice in parse_profile(PROFILE)]
+    for student in students:
+        assert student.session.connector is connector
+        student.session.cookie_jar.update_cookies({"JSESSIONID": "SYNTHETIC_SESSION"})
+    try:
+        await students[0].async_close()
+        await students[0].async_close()  # Cleanup is safe when repeated.
+        assert students[0].session.closed
+        assert not list(students[0].session.cookie_jar)
+        assert not students[1].session.closed
+        assert not shared.closed
+        assert not connector.closed
+        async with shared.get(server.make_url("/health")) as response:
+            assert response.status == 200
+            assert await response.json() == {"ok": True}
+    finally:
+        await asyncio.gather(*(student.async_close() for student in students))
+    assert not shared.closed and not connector.closed
+    assert "closes the Home Assistant aiohttp session" not in caplog.text

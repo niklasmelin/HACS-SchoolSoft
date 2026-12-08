@@ -13,9 +13,10 @@ import pytest
 from homeassistant.config_entries import ConfigEntries
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers.config_entry_oauth2_flow import OAuth2Session, _decode_jwt
+from homeassistant.helpers.config_entry_oauth2_flow import OAuth2Session, _decode_jwt, _encode_jwt
 from yarl import URL
 
+from custom_components.schoolsoft.const import CALLBACK_PATH
 from custom_components.schoolsoft.errors import SchemaError, SchoolSoftError
 from custom_components.schoolsoft.oauth import SchoolSoftOAuth, normalize_token
 
@@ -51,7 +52,7 @@ async def test_pkce_and_entry(hass, provider, aioclient_mock, caplog):
     assert url.host == "sms.schoolsoft.se"
     params = parse_qs(url.fragment.split("?", 1)[1])
     assert params["client_id"] == ["vApp"]
-    assert params["redirect_uri"] == ["https://ha.example.org/auth/external/callback"]
+    assert params["redirect_uri"] == [f"https://ha.example.org{CALLBACK_PATH}"]
     flow = hass.config_entries.flow._progress[result["flow_id"]]
     verifier = flow.flow_impl.code_verifier
     expected = (
@@ -74,13 +75,9 @@ async def test_native_callback_signed_state(hass, provider, hass_client_no_auth)
     result = await start(hass)
     client = await hass_client_no_auth()
     state = parse_qs(URL(result["url"]).fragment.split("?", 1)[1])["state"][0]
-    invalid = await client.get(
-        "/auth/external/callback", params={"state": state + "tampered", "code": "bad"}
-    )
+    invalid = await client.get(CALLBACK_PATH, params={"state": state + "tampered", "code": "bad"})
     assert invalid.status == 400
-    response = await client.get(
-        "/auth/external/callback", params={"state": state, "code": "SYNTHETIC_CODE"}
-    )
+    response = await client.get(CALLBACK_PATH, params={"state": state, "code": "SYNTHETIC_CODE"})
     assert response.status == 200
     with patch("custom_components.schoolsoft.async_setup_entry", return_value=True):
         created = await hass.config_entries.flow.async_configure(result["flow_id"])
@@ -89,8 +86,62 @@ async def test_native_callback_signed_state(hass, provider, hass_client_no_auth)
 
 
 @pytest.mark.parametrize(
+    "kind", ["missing_state", "removed_flow", "foreign_handler", "wrong_redirect"]
+)
+async def test_guarded_callback_rejects_invalid_or_unrelated_return(
+    hass, hass_client_no_auth, aioclient_mock, kind
+):
+    result = await start(hass)
+    query = parse_qs(URL(result["url"]).fragment.split("?", 1)[1])
+    state = query["state"][0]
+    if kind == "removed_flow":
+        hass.config_entries.flow.async_abort(result["flow_id"])
+    elif kind == "wrong_redirect":
+        state = _encode_jwt(
+            hass,
+            {"flow_id": result["flow_id"], "redirect_uri": "https://elsewhere.example/callback"},
+        )
+    params = {"code": "SYNTHETIC_CODE"}
+    if kind != "missing_state":
+        params["state"] = state
+    client = await hass_client_no_auth()
+    if kind == "foreign_handler":
+        with patch.object(
+            hass.config_entries.flow,
+            "async_get",
+            return_value={"handler": "another_integration", "step_id": "auth"},
+        ):
+            response = await client.get(CALLBACK_PATH, params=params)
+    else:
+        response = await client.get(CALLBACK_PATH, params=params)
+    if kind == "wrong_redirect":
+        # HA verifies the signed state's redirect URI inside the integration flow.
+        assert response.status == 200
+        aborted = await hass.config_entries.flow.async_configure(result["flow_id"])
+        assert aborted["reason"] == "invalid_state"
+    else:
+        assert response.status == 400
+        assert "SYNTHETIC_CODE" not in await response.text()
+    assert aioclient_mock.call_count == 0
+
+
+async def test_guarded_callback_catches_flow_removed_during_dispatch(hass, hass_client_no_auth):
+    from homeassistant.data_entry_flow import UnknownFlow
+
+    result = await start(hass)
+    state = parse_qs(URL(result["url"]).fragment.split("?", 1)[1])["state"][0]
+    client = await hass_client_no_auth()
+    with patch.object(hass.config_entries.flow, "async_configure", side_effect=UnknownFlow):
+        response = await client.get(
+            CALLBACK_PATH, params={"state": state, "code": "SYNTHETIC_CODE"}
+        )
+    assert response.status == 400
+    assert "expired" in await response.text()
+
+
+@pytest.mark.parametrize(
     "state",
-    [{}, {"flow_id": "different", "redirect_uri": "https://ha.example.org/auth/external/callback"}],
+    [{}, {"flow_id": "different", "redirect_uri": f"https://ha.example.org{CALLBACK_PATH}"}],
 )
 async def test_reject_cross_flow_callback(hass, state):
     result = await start(hass)

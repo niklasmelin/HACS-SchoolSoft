@@ -563,6 +563,7 @@ requirements and performs no blocking Requests calls.
 | Module | Responsibility |
 | --- | --- |
 | `config_flow.py` | Tenant input, browser external step, callback checks, school selection, verified initial account, duplicate prevention, same-account reauth. |
+| `callback.py` | SchoolSoft-specific public callback route, HA signed-state validation, integration/stage guard, duplicate and removed-flow handling. |
 | `oauth.py` | SchoolSoft fragment-route PKCE adapter, expiry normalization, refresh mapping and native token persistence compatibility. |
 | `api.py` | Async HTTP boundaries, safe errors, request-specific bearer headers, isolated verified student sessions. |
 | `models.py` | Strict synthetic-tested memberships, dates, source lesson/work/lunch formats and JSON conversion. |
@@ -583,7 +584,7 @@ sequenceDiagram
     HA-->>Browser: External authorization URL
     Browser->>SchoolSoft: Guardian sign-in / BankID
     SchoolSoft-->>Browser: Code + state redirect (live acceptance pending)
-    Browser->>HA: HTTPS /auth/external/callback
+    Browser->>HA: HTTPS /api/schoolsoft/callback
     HA->>HA: Verify signed state, flow, URI, lifetime
     HA->>SchoolSoft: Exchange code + verifier
     HA->>SchoolSoft: Profile + first student verification
@@ -596,7 +597,8 @@ sequenceDiagram
 ```
 
 The protocol endpoints from section 3 are unchanged. The callback changes from
-localhost to the external HA HTTPS origin plus `/auth/external/callback`. The
+localhost to the external HA HTTPS origin plus `/api/schoolsoft/callback` in
+0.1.3. Earlier versions used HA's unguarded `/auth/external/callback`. The
 additional renewal request, based on the pinned [OAuth reference][oauth], is:
 
 ```http
@@ -671,6 +673,32 @@ malformed token data. Unknown diagnostic inputs fall back to a generic code.
 The protocol, signed-state callback validation, PKCE, refresh requirement, and
 guardian/student verification remain enforced. The new messages expose the
 failing stage for a fresh live attempt; they do not establish its cause in advance.
+
+### Callback and session cleanup fixes in 0.1.3
+
+A duplicate callback arriving at HA's generic endpoint after the flow advanced
+to `creation` could invoke that step again. A controlled test held the original
+exchange open, sent a second callback, and returned synthetic HTTP 404 for the
+second code redemption. The duplicate aborted the flow; completing the original
+request reproduced `data_entry_flow.UnknownFlow` at the reported HA line 569.
+
+The integration now registers `/api/schoolsoft/callback`. It decodes signed
+state with the pinned HA helper, verifies the active flow belongs to SchoolSoft,
+and dispatches to HA's callback handler only while that flow is in `auth`.
+Further returns after the flow advances leave its state alone. Missing/invalid
+state, foreign flows, and removed flows fail cleanly; an `UnknownFlow` raised
+during dispatch is converted to an expired-login response. PKCE, expected
+redirect matching, and the five-minute lifetime remain enforced by the flow.
+The shared/global HA callback is not patched or replaced. Tests use synthetic
+callbacks; acceptance of the new public path still needs a fresh live login.
+
+Student HTTP sessions come from HA's factory and share a connector owned by HA.
+Its 2026.12.1 `close()` wrapper warns and suppresses the call, so the former
+cleanup did not dispose the wrapper. `detach()` now marks only that student
+session closed and clears its cookies; HA retains ownership of its connector.
+A real HTTP regression verifies another student and the shared HA session stay
+usable, including an actual request after cleanup. HA's automatic shutdown/unload
+cleanup remains a fallback.
 
 Framework references: [HA OAuth helper at 2026.12.1](https://github.com/home-assistant/core/blob/2026.12.1/homeassistant/helpers/config_entry_oauth2_flow.py),
 [official HA test package](https://github.com/home-assistant/core/tree/2026.12.1/packages/pytest-homeassistant),

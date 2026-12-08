@@ -25,7 +25,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class ConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
-    """Use HA's signed-state callback; no password form or localhost server."""
+    """Use HA's signed state with a guarded integration callback."""
 
     DOMAIN = DOMAIN
     VERSION = 1
@@ -55,7 +55,7 @@ class ConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
                 self.tenant = user_input["tenant"]
                 self.flow_impl = SchoolSoftOAuth(self.hass, self.tenant)
                 self._started = time.monotonic()
-                await async_setup_component(self.hass, "auth", {})
+                await async_setup_component(self.hass, DOMAIN, {})
                 return await self.async_step_auth()
         return self.async_show_form(
             step_id="user",

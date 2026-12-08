@@ -26,6 +26,9 @@ are checked. A compatible Python version does not prove API correctness.
 - Use HA's external flow and signed-state callback at the configured public HTTPS
   or Cloud URL. Generate a separate PKCE verifier per setup attempt; place the
   authorization parameters after SchoolSoft's React fragment route.
+- As of 0.1.3, use `/api/schoolsoft/callback` with a SchoolSoft stage guard around
+  HA's signed-state decoder and callback dispatcher. Duplicate returns must not
+  dispatch into the creation step or redeem a one-use code twice.
 - Enforce a five-minute setup lifetime, flow ID and callback URI checks; reject
   tampering, cancellation, stale callbacks, missing code, and identity mismatch.
 - Map `clientId`, `grantType`, `codeVerifier`, and `refreshToken` to SchoolSoft's

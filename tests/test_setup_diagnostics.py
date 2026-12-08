@@ -1,5 +1,6 @@
 """A returned browser callback and later setup failures are separate stages."""
 
+import asyncio
 from unittest.mock import patch
 from urllib.parse import parse_qs
 
@@ -10,7 +11,9 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from yarl import URL
 
 from custom_components.schoolsoft.api import request
-from custom_components.schoolsoft.errors import FailureReason, SchoolSoftError
+from custom_components.schoolsoft.const import CALLBACK_PATH
+from custom_components.schoolsoft.errors import AuthenticationError, FailureReason, SchoolSoftError
+from custom_components.schoolsoft.oauth import normalize_token
 
 from .conftest import BASE
 from .test_auth import finish, start
@@ -110,11 +113,11 @@ async def test_native_callback_completes_before_token_failure(
     client = await hass_client_no_auth()
     state = parse_qs(URL(result["url"]).fragment.split("?", 1)[1])["state"][0]
     response = await client.get(
-        "/auth/external/callback",
+        CALLBACK_PATH,
         params={
             "state": state,
             "code": "SYNTHETIC_CODE",
-            "redirect_uri": "https://ha.example.org/auth/external/callback",
+            "redirect_uri": f"https://ha.example.org{CALLBACK_PATH}",
         },
     )
     assert response.status == 200
@@ -182,3 +185,51 @@ async def test_arbitrary_exception_text_is_not_logged(hass, provider, caplog):
     assert result["reason"] == "token_exchange_failed"
     assert "reason=request_failed, http_status=none" in caplog.text
     assert "PRIVATE" not in caplog.text
+
+
+async def test_duplicate_callback_during_exchange_does_not_redeem_code_twice(
+    hass, provider, hass_client_no_auth
+):
+    result = await start(hass)
+    query = parse_qs(URL(result["url"]).fragment.split("?", 1)[1])
+    path = URL(query["redirect_uri"][0]).path
+    params = {"state": query["state"][0], "code": "SYNTHETIC_CODE"}
+    flow = hass.config_entries.flow._progress[result["flow_id"]]
+    entered, release = asyncio.Event(), asyncio.Event()
+    attempts = 0
+
+    async def exchange(external_data):
+        nonlocal attempts
+        attempts += 1
+        if attempts > 1:
+            raise AuthenticationError("Synthetic consumed code", http_status=404)
+        entered.set()
+        await release.wait()
+        return normalize_token(
+            {
+                "access_token": "SYNTHETIC_ACCESS",
+                "refresh_token": "SYNTHETIC_REFRESH",
+                "expires": 3600,
+            }
+        )
+
+    client = await hass_client_no_auth()
+    with (
+        patch.object(flow.flow_impl, "async_resolve_external_data", side_effect=exchange),
+        patch("custom_components.schoolsoft.async_setup_entry", return_value=True),
+    ):
+        response = await client.get(path, params=params)
+        assert response.status == 200
+        creation = asyncio.create_task(hass.config_entries.flow.async_configure(result["flow_id"]))
+        try:
+            await entered.wait()
+            duplicate = await client.get(path, params=params)
+            assert duplicate.status == 200
+            release.set()
+            completed = await creation
+            await hass.async_block_till_done()
+            assert completed["type"] is FlowResultType.CREATE_ENTRY
+            assert attempts == 1
+        finally:
+            release.set()
+            await asyncio.gather(creation, return_exceptions=True)

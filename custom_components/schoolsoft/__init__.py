@@ -5,6 +5,7 @@ from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 
+from .callback import SchoolSoftCallbackView
 from .const import DOMAIN, PLATFORMS
 from .coordinator import SchoolSoftCoordinator
 
@@ -12,6 +13,8 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass, config):
+    hass.http.register_view(SchoolSoftCallbackView())
+
     async def get_snapshot(call):
         entries = [
             entry

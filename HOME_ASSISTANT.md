@@ -7,7 +7,7 @@ a Supervisor add-on. It uses HA's Python process, HTTP callback, configuration
 entries, devices, entities, calendars, and reauthentication flow. All runtime
 files are inside the integration directory; `demo.py` is not imported.
 
-Current integration version: **0.1.2**.
+Current integration version: **0.1.3**.
 
 Minimum and tested target: Home Assistant Core **2026.12.1**. Its Python
 requirement is at least 3.14.2; local tests use Python 3.14.4 and the matching
@@ -27,7 +27,7 @@ For a local installation before publication:
 python3 script/build.py
 ```
 
-Extract `dist/schoolsoft-0.1.2.zip` into the HA configuration directory. The
+Extract `dist/schoolsoft-0.1.3.zip` into the HA configuration directory. The
 result must be `config/custom_components/schoolsoft/manifest.json`, not an extra
 nested repository directory. Restart Home Assistant. No YAML credentials or
 `configuration.yaml` integration section are required.
@@ -46,7 +46,7 @@ still need to be checked after pushing the changes.
 1. Configure your real HTTPS external Home Assistant URL (or Home Assistant Cloud
    URL). The integration chooses an external SSL URL through HA's network helper.
    SchoolSoft and the browser must be able to reach it. A reverse proxy must route
-   `/auth/external/callback` to HA without an extra proxy login challenge.
+   `/api/schoolsoft/callback` to HA without an extra proxy login challenge.
 2. In HA, open Settings → Devices & services → Add integration → **SchoolSoft**.
    Enter the tenant slug, such as `nacka`, rather than the complete login URL.
 3. Setup opens SchoolSoft's official guardian page in an external browser. Sign
@@ -54,12 +54,15 @@ still need to be checked after pushing the changes.
    is entered into HA or this integration. Enable SchoolSoft app access if your
    school requires it.
 4. The authorization URL contains a fresh PKCE S256 challenge, HA-signed state,
-   and `https://YOUR-HA/auth/external/callback`. The verifier stays in the active
+   and `https://YOUR-HA/api/schoolsoft/callback`. The verifier stays in the active
    setup flow's memory. Setup has a five-minute deadline; restart setup if it
    expires.
 5. SchoolSoft should return an authorization code and state to HA. HA validates
    the signed state; the integration also checks its flow ID, redirect URI, and
-   setup deadline. It exchanges code plus verifier for renewable credentials.
+   setup deadline. A SchoolSoft-specific guard accepts this return only at the
+   browser-auth step. Duplicate callbacks cannot start a second code exchange;
+   expired/removed flows get a friendly error instead of HTTP 500. The flow then
+   exchanges code plus verifier for renewable credentials.
 6. HA retrieves the guardian profile, resolves the common school, and verifies
    the first student session's guardian role, school, and selected child before
    saving the entry. During data updates every student gets an independently
@@ -85,16 +88,30 @@ profile retrieval, shared-school memberships, and student-session verification.
 It does not change SchoolSoft's authentication protocol or relax identity checks.
 
 If the log says `token_exchange (reason=http_error, http_status=415)`, update to
-0.1.2. Aiohttp automatically adds `Content-Type: application/octet-stream` to
+0.1.2 or newer. Aiohttp automatically adds `Content-Type: application/octet-stream` to
 empty POST requests, which the SchoolSoft token endpoint rejects. Version 0.1.2
 suppresses that generated header specifically for code exchange and refresh;
 the parameters remain in the query and the body remains empty. A live probe with
 an invalid synthetic code reproduced 415 with that header and returned 404 when
 it was omitted. The invalid code was never expected to authenticate.
 
+Version 0.1.3 fixes a separate callback race: another return arriving while the
+first token exchange is in progress could redeem the same code again, abort the
+flow on HTTP 404, and cause `UnknownFlow` in the original request. A regression
+test reproduced that exact HA stack trace. The new callback URL is
+`/api/schoolsoft/callback`; HA's signed-state decoder and native callback
+dispatcher are retained behind the integration's stage guard. The global HA
+callback is not overridden. Old links from earlier versions cannot be reused.
+
+It also fixes `await self.session.close()` warnings. HA 2026.12.1 blocks that
+method on its managed sessions and emits a warning. Student cleanup now clears
+cookies and uses `detach()` to dispose the student wrapper while leaving HA's
+connector and other sessions usable. Both setup cleanup and unload are covered.
+
 When upgrading an existing installation, replace the integration directory with
 the new version (or update through HACS after the version is pushed), restart
-Home Assistant, then start a fresh setup flow. Old browser links contain one-use
+Home Assistant, cancel unfinished SchoolSoft setup dialogs, then start a fresh
+setup flow in one browser. Old browser links contain one-use
 codes and flow state and cannot be reused after a restart or completed attempt.
 
 If setup fails again, open Settings → System → Logs. The `schoolsoft` logger now

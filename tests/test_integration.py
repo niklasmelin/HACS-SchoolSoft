@@ -8,6 +8,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.schoolsoft.calendar import SchoolSoftCalendar
@@ -94,10 +95,13 @@ async def test_source_failure_is_local(hass, loaded, provider, freezer):
 
 async def test_unload_closes_sessions_and_reloads(hass, loaded):
     coordinator = loaded.runtime_data
+    shared = async_get_clientsession(hass)
+    connector = shared.connector
     sessions = [client.session for client in coordinator.clients.values()]
     assert sessions[0].cookie_jar is not sessions[1].cookie_jar
     assert await hass.config_entries.async_unload(loaded.entry_id)
     assert all(session.closed for session in sessions)
+    assert not shared.closed and not connector.closed
     assert coordinator._boundary_cancel is None
     assert getattr(loaded, "runtime_data", None) is None
     assert await hass.config_entries.async_setup(loaded.entry_id)
