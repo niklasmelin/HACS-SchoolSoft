@@ -1,0 +1,13 @@
+{
+  "domain": "schoolsoft",
+  "name": "SchoolSoft",
+  "codeowners": ["@niklasmelin"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "documentation": "https://github.com/niklasmelin/HACS-SchoolSoft",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/niklasmelin/HACS-SchoolSoft/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

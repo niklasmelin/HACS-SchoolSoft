@@ -1,0 +1,76 @@
+{
+  "title": "SchoolSoft",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect SchoolSoft",
+        "description": "Enter the SchoolSoft tenant slug. Sign in on SchoolSoft's official guardian page in an external browser. Configure an HTTPS external Home Assistant URL first.",
+        "data": {
+          "tenant": "Tenant"
+        }
+      },
+      "school": {
+        "title": "Select shared school",
+        "description": "Select the school shared by all authorized students.",
+        "data": {
+          "org_id": "School"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect SchoolSoft",
+        "description": "Authorization has expired. Sign in to the same guardian account again."
+      }
+    },
+    "error": {
+      "invalid_tenant": "Enter a tenant slug, not a URL.",
+      "invalid_school": "Choose an authorized common school.",
+      "cannot_connect": "SchoolSoft could not be reached or returned unsupported data."
+    },
+    "abort": {
+      "invalid_state": "The login callback is invalid or expired. Start setup again.",
+      "invalid_auth": "SchoolSoft rejected the login.",
+      "cannot_connect": "SchoolSoft could not be reached or returned unsupported data. A renewable token and a common school are required.",
+      "unique_id_mismatch": "Sign in to the same guardian account.",
+      "already_configured": "This guardian account is already configured."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_class": {
+        "name": "Next class"
+      },
+      "classes_today": {
+        "name": "Classes today"
+      },
+      "next_work_date": {
+        "name": "Next work date"
+      },
+      "lunch_today": {
+        "name": "Lunch today"
+      },
+      "lunch_week": {
+        "name": "Lunch week"
+      }
+    },
+    "calendar": {
+      "classes": {
+        "name": "Classes"
+      },
+      "assignments": {
+        "name": "Assignments (source dates)"
+      }
+    }
+  },
+  "services": {
+    "get_snapshot": {
+      "name": "Get snapshot",
+      "description": "Return cached student data and shared lunch without authentication credentials.",
+      "fields": {
+        "entry_id": {
+          "name": "Configuration entry",
+          "description": "Required when multiple SchoolSoft accounts are loaded."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+get_snapshot:
+  name: Get snapshot
+  description: Return cached student data and shared lunch. No authentication data is returned.
+  fields:
+    entry_id:
+      name: Configuration entry
+      description: Required when several SchoolSoft accounts are loaded.
+      selector:
+        config_entry:
+          integration: schoolsoft

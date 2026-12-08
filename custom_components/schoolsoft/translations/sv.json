@@ -1,0 +1,76 @@
+{
+  "title": "SchoolSoft",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Anslut SchoolSoft",
+        "description": "Ange skolans SchoolSoft-adressdel. Logga in som vårdnadshavare på SchoolSofts officiella sida i en extern webbläsare. Konfigurera först en extern HTTPS-adress för Home Assistant.",
+        "data": {
+          "tenant": "SchoolSoft-adressdel"
+        }
+      },
+      "school": {
+        "title": "Välj gemensam skola",
+        "description": "Välj skolan som är gemensam för alla elever.",
+        "data": {
+          "org_id": "Skola"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Anslut SchoolSoft igen",
+        "description": "Inloggningen har upphört. Logga in på samma vårdnadshavarkonto igen."
+      }
+    },
+    "error": {
+      "invalid_tenant": "Ange adressdelen, inte en webbadress.",
+      "invalid_school": "Välj en behörig gemensam skola.",
+      "cannot_connect": "SchoolSoft kunde inte nås eller returnerade data som inte stöds."
+    },
+    "abort": {
+      "invalid_state": "Inloggningssvaret är ogiltigt eller har upphört. Börja om.",
+      "invalid_auth": "SchoolSoft nekade inloggningen.",
+      "cannot_connect": "SchoolSoft kunde inte nås eller returnerade data som inte stöds. Förnybara uppgifter och en gemensam skola krävs.",
+      "unique_id_mismatch": "Logga in på samma vårdnadshavarkonto.",
+      "already_configured": "Vårdnadshavarkontot är redan konfigurerat."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_class": {
+        "name": "Nästa lektion"
+      },
+      "classes_today": {
+        "name": "Lektioner idag"
+      },
+      "next_work_date": {
+        "name": "Nästa uppgiftsdatum"
+      },
+      "lunch_today": {
+        "name": "Lunch idag"
+      },
+      "lunch_week": {
+        "name": "Lunchvecka"
+      }
+    },
+    "calendar": {
+      "classes": {
+        "name": "Lektioner"
+      },
+      "assignments": {
+        "name": "Uppgifter (källdatum)"
+      }
+    }
+  },
+  "services": {
+    "get_snapshot": {
+      "name": "Hämta ögonblicksbild",
+      "description": "Returnera cachade elevuppgifter och gemensam lunch utan inloggningsuppgifter.",
+      "fields": {
+        "entry_id": {
+          "name": "Konfigurationspost",
+          "description": "Krävs när flera SchoolSoft-konton är inlästa."
+        }
+      }
+    }
+  }
+}
