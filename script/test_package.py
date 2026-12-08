@@ -19,6 +19,10 @@ def main():
                 name.startswith("custom_components/schoolsoft/") for name in archive.namelist()
             )
             assert not any("demo.py" in name or ".storage" in name for name in archive.namelist())
+            assert (
+                archive.read("custom_components/schoolsoft/LICENSE")
+                == (ROOT / "LICENSE").read_bytes()
+            )
             archive.extractall(install)
         shutil.copytree(
             ROOT / "tests", install / "tests", ignore=shutil.ignore_patterns("__pycache__")

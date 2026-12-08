@@ -1,6 +1,7 @@
 {
   "domain": "schoolsoft",
   "name": "SchoolSoft",
+  "categories": ["productivity_information.calendars_todos"],
   "codeowners": ["@niklasmelin"],
   "config_flow": true,
   "dependencies": ["http"],

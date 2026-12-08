@@ -35,8 +35,9 @@ Once the repository content is pushed and accessible, add
 of type **Integration**, download SchoolSoft, and restart HA. A custom repository
 installation does not require inclusion in HACS's default catalogue. The CI
 workflow includes hassfest and HACS checks; they only run remotely after push.
-Repository description, issues, topics, and an owner-approved open-source license
-remain publication requirements to review. A license has not been chosen for you.
+The owner selected **GPL-3.0-only**; see [LICENSE](LICENSE). The same license text
+is bundled with the integration. Repository topics and hosted HACS validation
+still need to be checked after pushing the changes.
 
 ## Browser authentication walkthrough
 
@@ -71,6 +72,21 @@ redirect URI or returns refreshable credentials. The automatic path is
 implemented and tested against HA's actual callback with synthetic responses.
 The tested live demo used localhost; the public HA redirect still needs a live
 account check. There is no manual-code fallback or hosted relay in this version.
+
+## Repeat setup or sign in again
+
+If initial setup fails or expires, start Add integration → SchoolSoft again and
+use the new browser login link. Adding the same guardian twice is blocked.
+
+When stored authorization is rejected, HA starts the integration's reauthentication
+flow. Confirm reconnect and sign in as the same guardian; the configured tenant
+and school are retained. This path updates the existing account instead of
+creating duplicate entities.
+
+Reloading the integration fetches data again with the stored credentials; it does
+not start a browser login. This version has no manual reconfigure/options flow.
+To start over voluntarily or change the tenant/account/school, remove the entry
+and add SchoolSoft again. Removing it can discard entity/device customizations.
 
 ## Credential lifecycle and storage
 

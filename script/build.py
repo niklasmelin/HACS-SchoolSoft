@@ -14,7 +14,9 @@ def build():
     destination.parent.mkdir(exist_ok=True)
     with ZipFile(destination, "w", compression=ZIP_DEFLATED) as archive:
         for path in sorted(INTEGRATION.rglob("*")):
-            if not path.is_file() or path.suffix not in {".py", ".json", ".yaml", ".png"}:
+            if not path.is_file():
+                continue
+            if path.suffix not in {".py", ".json", ".yaml", ".png"} and path.name != "LICENSE":
                 continue
             if "__pycache__" in path.parts or path.is_symlink():
                 continue

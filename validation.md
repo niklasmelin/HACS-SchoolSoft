@@ -13,6 +13,8 @@ The framework environment is `.venv-ha`; the original CLI uses `.venv`.
 | `pip check` in HA environment | Passed | Installed pinned HA/test dependencies have no declared conflicts. |
 | Official hassfest, Core tag 2026.12.1 | **1 integration, 0 invalid integrations** | All applicable validator plugins run, including manifest, translations, config flow, dependencies, services, and brand image checks. |
 | Git remote and identity | Verified | Origin is the supplied repository; author name/email come from `.git/config`. Global identity was not changed. |
+| GitHub Actions checkout | User-reported failure before tests | Repository uses SHA-256; workflow v4 checkout initialized SHA-1. All source checkout steps now use v6.1.0; a fresh hosted run is required. |
+| HACS remote repository validation | **User-reported failure: topics and license** | The HACS action was not run locally. Local HA tests and hassfest do not validate GitHub repository topics or license recognition. |
 
 The framework suite covers two students/one school, duplicate names and account
 prevention, native signed-state rejection, PKCE parameters, invalid or expired
@@ -54,11 +56,53 @@ code was modified. Multiprocessing and local HTTP tests need loopback sockets.
 The supplied CI workflow runs the official hassfest and HACS actions after push;
 those remote action results have not been claimed as local results.
 
+## Reported GitHub Actions failures
+
+The candidate's `Validate/demo` log failed in checkout, before Python or tests.
+The requested 64-character commit ID is still the remote master tip, so this is
+not evidence of an unpushed or deleted candidate. The repository has Git object
+format `sha256`; checkout v4 initializes a SHA-1 repository. Checkout v6.0.3 added
+object-format detection and SHA-256 fixes. The workflow now pins v6.1.0 for the
+test, demo, and hassfest jobs. See the [official release notes](https://github.com/actions/checkout/releases/tag/v6.0.3).
+
+The exact reported fetch was reproduced against GitHub in a disposable SHA-1
+repository and failed with the same missing-ref error. Initializing a separate
+disposable repository with `--object-format=sha256` fetched the exact candidate
+successfully. No repository history or branch was changed by these probes.
+
+After the workflow/category/license corrections, the official target-release
+hassfest run again reported one integration and zero invalid integrations. All
+six clean-directory installation tests passed, including a new assertion that
+the ZIP contains the exact root GPLv3 license text. Ruff and workflow YAML
+structure checks also passed. GitHub-hosted CI is not yet verified for these
+uncommitted changes.
+
+The supplied HACS log separately reports two failed checks: no repository topics
+and no recognized open-source license. Its brand, information, issues, archived,
+manifest, categories, description, and hacs.json checks completed. Missing
+categories produced a warning; the manifest now supplies
+`productivity_information.calendars_todos`.
+
+Local framework tests and hassfest are not the HACS repository validator. HACS
+checks metadata on GitHub in addition to integration files. Topics can be added
+under the repository's About settings, for example `home-assistant`, `hacs`, and
+`schoolsoft`. The owner subsequently selected GPLv3: the official text is now in
+root and integration LICENSE files, with `GPL-3.0-only` declared in README.
+These files must be pushed before GitHub/HACS can identify the license. The action
+retains both checks. The available browser session was signed out of GitHub, so
+the agent could not edit the repository's topics.
+See [HACS repository/license checks](https://www.hacs.xyz/docs/publish/include/).
+
+After pushing these workflow changes, trigger a new Validate run on the updated
+branch. A rerun of an old event keeps its original SHA and workflow revision;
+it does not test the newly edited workflow. A local fetch/package check does not
+establish that a hosted run has passed.
+
 ## Installation artifact
 
 `dist/schoolsoft-0.1.0.zip` is built by `script/build.py`. It contains only
 `custom_components/schoolsoft/` runtime files, translations, services, manifest,
-and brand icon. The archive excludes the demo, tests, virtual environments,
+brand icon, and GPLv3 license text. The archive excludes the demo, tests, virtual environments,
 caches, config-entry storage, and response captures. ZIP timestamps/order are
 fixed for repeatability. `dist` is intentionally Git-ignored.
 
@@ -70,7 +114,7 @@ fixed for repeatability. `dist` is intentionally Git-ignored.
   restart; the tested storage reload uses synthetic credentials.
 - Compare real per-student classes/work and shared lunch with SchoolSoft's UI;
   arbitrary future years and undocumented status meanings remain unproven.
-- Push/publish when requested, choose a repository license, and validate HACS's
+- Push/publish when requested, set repository topics, and validate HACS's
   remote repository checks (description, topics, issues, license, download).
   No GitHub push or release was performed by the agent.
 - No production HA server was altered. The local package can be installed using

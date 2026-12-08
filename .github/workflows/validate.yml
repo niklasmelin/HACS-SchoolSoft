@@ -9,7 +9,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # SHA-256 repositories require checkout's object-format detection.
+      - uses: actions/checkout@v6.1.0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
@@ -23,7 +24,7 @@ jobs:
   demo:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6.1.0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -32,7 +33,7 @@ jobs:
   hassfest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6.1.0
       - uses: home-assistant/actions/hassfest@master
   hacs:
     runs-on: ubuntu-latest

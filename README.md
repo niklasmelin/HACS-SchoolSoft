@@ -13,7 +13,8 @@ The integration uses Home Assistant's external browser callback and native token
 storage. Local framework tests and simulated HTTP providers exercise the code;
 the existing live SchoolSoft evidence belongs to the standalone demo. **Live
 SchoolSoft acceptance of an HTTPS Home Assistant callback and production token
-renewal remain acceptance checks.** No GitHub publication has been performed.
+renewal remain acceptance checks.** See [validation.md](validation.md) for the
+separate local and GitHub Actions results.
 
 For a local install, run `python3 script/build.py`, extract the resulting ZIP into
 your HA configuration directory, restart HA, then add **SchoolSoft** under
@@ -289,4 +290,12 @@ not whether those requests work for this account today.
 
 See [Schoolsoft-findings.md](Schoolsoft-findings.md) for the evidence log and the
 earlier Home Assistant investigation. Explicit token-refresh tests remain a later
-milestone.
+milestone for the standalone demo; the HA integration has synthetic refresh tests.
+
+## License
+
+Copyright (C) 2026 Niklas Melin.
+
+This project is licensed under the **GNU General Public License, version 3 only**
+(SPDX: `GPL-3.0-only`). See [LICENSE](LICENSE). A copy is also included in the
+integration directory and installation ZIP.
