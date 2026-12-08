@@ -21,6 +21,8 @@ your HA configuration directory, restart HA, then add **SchoolSoft** under
 Settings → Devices & services. Read the authentication requirements in
 [HOME_ASSISTANT.md](HOME_ASSISTANT.md) first.
 
+<img src="custom_components/schoolsoft/brand/icon@2x.png" alt="Smiling schoolhouse with a homework notebook and school lunch" width="160">
+
 ## Standalone Python MVP
 
 A single-file Python application for a **guardian account**, initially targeting

@@ -98,6 +98,21 @@ branch. A rerun of an old event keeps its original SHA and workflow revision;
 it does not test the newly edited workflow. A local fetch/package check does not
 establish that a hosted run has passed.
 
+## Playful icon update
+
+The original book placeholder is replaced by a generated schoolhouse mascot
+holding a homework notebook/pencil and school lunch tray. The exact prompt and
+full-resolution RGBA master are retained under `assets`; the old placeholder is
+archived there too. `script/make_icon.py` exports 256px `icon.png` and 512px
+`icon@2x.png` without changing the generated artwork beyond resizing. Pillow is
+already pinned by the HA development environment, so no dependency was added.
+
+Both exports preserve a genuinely transparent alpha channel and were visually
+reviewed at 256px, 64px, and 48px. Official hassfest again reported one integration
+and zero invalid integrations. Ruff and all six clean-installation tests passed.
+The rebuilt ZIP was checked to include both exact exports and exclude the source
+artwork. The README displays the icon immediately before Standalone Python MVP.
+
 ## Installation artifact
 
 `dist/schoolsoft-0.1.0.zip` is built by `script/build.py`. It contains only

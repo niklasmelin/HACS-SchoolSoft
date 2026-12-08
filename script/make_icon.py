@@ -1,37 +1,26 @@
-"""Render the original neutral book icon using only Python's standard library."""
+"""Export the generated master at Home Assistant's standard brand icon sizes."""
 
-import struct
-import zlib
 from pathlib import Path
 
-SIZE = 256
+from PIL import Image
 
-
-def chunk(kind, data):
-    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "assets/schoolsoft-icon-source.png"
+DESTINATION = ROOT / "custom_components/schoolsoft/brand"
+SIZES = {"icon.png": 256, "icon@2x.png": 512}
 
 
 def main():
-    rows = bytearray()
-    for y in range(SIZE):
-        rows.append(0)
-        for x in range(SIZE):
-            color = (25, 82, 124, 255)
-            if 40 <= x < 216 and 54 <= y < 202:
-                color = (245, 249, 253, 255)
-            if 124 <= x < 132 and 54 <= y < 202:
-                color = (75, 145, 178, 255)
-            if (56 <= x < 108 or 148 <= x < 200) and any(
-                a <= y < a + 6 for a in (82, 108, 134, 160)
-            ):
-                color = (75, 145, 178, 255)
-            rows.extend(color)
-    data = b"\x89PNG\r\n\x1a\n"
-    data += chunk(b"IHDR", struct.pack(">IIBBBBB", SIZE, SIZE, 8, 6, 0, 0, 0))
-    data += chunk(b"IDAT", zlib.compress(bytes(rows))) + chunk(b"IEND", b"")
-    target = Path(__file__).resolve().parents[1] / "custom_components/schoolsoft/brand/icon.png"
-    target.parent.mkdir(exist_ok=True)
-    target.write_bytes(data)
+    with Image.open(SOURCE) as artwork:
+        if artwork.format != "PNG" or artwork.width != artwork.height:
+            raise SystemExit("The icon master must be a square PNG")
+        if artwork.mode != "RGBA" or artwork.getchannel("A").getextrema() != (0, 255):
+            raise SystemExit("The icon master must preserve its transparent RGBA background")
+        DESTINATION.mkdir(exist_ok=True)
+        for name, size in SIZES.items():
+            artwork.resize((size, size), Image.Resampling.LANCZOS).save(
+                DESTINATION / name, optimize=True
+            )
 
 
 if __name__ == "__main__":
