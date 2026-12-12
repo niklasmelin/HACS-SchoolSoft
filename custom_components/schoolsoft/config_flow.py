@@ -205,7 +205,7 @@ class ConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         self._profile = None
         if reauth:
             return self.async_update_reload_and_abort(self._get_reauth_entry(), data_updates=data)
-        return self.async_create_entry(title=f"SchoolSoft — {first.school_name}", data=data)
+        return self.async_create_entry(title=f"SchoolSoft HACS — {first.school_name}", data=data)
 
     async def async_step_reauth(self, entry_data):
         self.tenant = entry_data["tenant"]

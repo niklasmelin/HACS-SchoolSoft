@@ -1,7 +1,7 @@
 # SchoolSoft architecture and API reference
 
 **Last verified:** 8 December 2026, using a Nacka guardian account.\
-**Implementations:** [demo.py](demo.py) and [Home Assistant integration](custom_components/schoolsoft).\
+**Implementations:** [demo.py](demo/demo.py) and [Home Assistant integration](custom_components/schoolsoft).\
 **Operating instructions:** [README.md](README.md).\
 **Investigation and live evidence log:** [Schoolsoft-findings.md](Schoolsoft-findings.md).
 
@@ -25,9 +25,9 @@ in this document.
 The application is a one-shot Python CLI. It uses `requests.Session` for HTTPS
 and cookies, and standard-library modules for PKCE, a local HTTP callback server,
 browser launch, parsing, and time-zone handling. Its only external Python
-dependency is Requests, pinned in [requirements.txt](requirements.txt).
+dependency is Requests, pinned in [demo/requirements.txt](demo/requirements.txt).
 
-Run `python demo.py` without arguments. The tenant comes from
+From `demo/`, run `python demo.py` without arguments. The tenant comes from
 `SCHOOLSOFT_TENANT`, defaulting to `nacka`. Every run reads every student's
 personal data and one shared lunch menu. Stdout contains exactly one JSON
 snapshot; login instructions and the authorization link are sent to stderr.
@@ -483,9 +483,9 @@ never includes authentication material.
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python demo.py
-.venv/bin/python -m unittest -v
+.venv/bin/python -m pip install -r demo/requirements.txt
+.venv/bin/python demo/demo.py
+.venv/bin/python -m unittest discover -s demo -v
 ```
 
 The application and login browser run on the same computer. Tokens/cookies remain

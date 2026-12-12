@@ -1,9 +1,9 @@
 {
-  "title": "SchoolSoft",
+  "title": "SchoolSoft HACS",
   "config": {
     "step": {
       "user": {
-        "title": "Connect SchoolSoft",
+        "title": "Connect SchoolSoft HACS",
         "description": "Enter the SchoolSoft tenant slug. Sign in on SchoolSoft's official guardian page in an external browser. Configure an HTTPS external Home Assistant URL first.",
         "data": {
           "tenant": "Tenant"
@@ -17,7 +17,7 @@
         }
       },
       "reauth_confirm": {
-        "title": "Reconnect SchoolSoft",
+        "title": "Reconnect SchoolSoft HACS",
         "description": "Authorization has expired. Sign in to the same guardian account again."
       }
     },

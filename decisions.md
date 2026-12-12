@@ -46,6 +46,15 @@ or family data belong in this log. All dates below are 8 December 2026.
 | A22 | Agent | Use a SchoolSoft-only callback at `/api/schoolsoft/callback`, retaining HA signed-state validation/dispatch and existing PKCE checks, while guarding flow ownership and the auth step. Bump to 0.1.3. | A duplicate callback during an in-flight exchange reproduced HTTP 404 followed by the reported `UnknownFlow` stack trace. The owner also reports failure after repeating setup, so the exact live triggering sequence is not proven. | Duplicate redemption prevented in regression tests; removed/invalid/foreign flows handled cleanly. All 73 framework tests, six clean-install tests, and official hassfest pass; live login still requires verification. |
 | A23 | Agent | Detach HA-created student sessions instead of calling close; retain HA's automatic lifecycle cleanup. | The target release's helper wraps close to warn without executing it. A real HTTP regression failed before the change and passes with detach. | Student cookies/wrapper are disposed; the other student, shared HA session, and connector remain usable. This corrects the earlier assumption that HA actually closed its connector. |
 
+## Updates — 9 December 2026
+
+| ID | Owner | Decision | Evidence / reason | Status |
+| --- | --- | --- | --- | --- |
+| U17 | User | Confirm the Home Assistant version is working. | User reports successful operation after 0.1.3. | Live setup reported successful; long-term renewal and broader school compatibility are separate checks. |
+| U18 | User | Name the application SchoolSoft HACS to distinguish it from the official application. | Requested identity for the Home Assistant integration. | HACS/HA metadata, translated setup titles, OAuth display name, and newly created entry titles updated. Domain and unique IDs preserved; existing entry titles are retained. |
+| U19 | User | Move the demo to demo/ and prioritize integration users in the root README. | Demo is secondary to the working integration. | Code, tests, and requirements moved; full demo documentation is in demo/README.md. CI and Dependabot paths updated. |
+| A24 | Agent | Bump to 0.1.4 and use the conventional demo/README.md filename for the requested demo documentation. | Repository versioning policy and discoverable documentation. | Installation archive rebuilt; 73 HA tests, 47 relocated demo tests, and six clean-install tests pass. |
+
 ## Validation outcome
 
 See [validation.md](validation.md) for commands, evidence, and remaining gates.

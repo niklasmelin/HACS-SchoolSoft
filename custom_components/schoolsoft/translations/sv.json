@@ -1,9 +1,9 @@
 {
-  "title": "SchoolSoft",
+  "title": "SchoolSoft HACS",
   "config": {
     "step": {
       "user": {
-        "title": "Anslut SchoolSoft",
+        "title": "Anslut SchoolSoft HACS",
         "description": "Ange skolans SchoolSoft-adressdel. Logga in som vårdnadshavare på SchoolSofts officiella sida i en extern webbläsare. Konfigurera först en extern HTTPS-adress för Home Assistant.",
         "data": {
           "tenant": "SchoolSoft-adressdel"
@@ -17,7 +17,7 @@
         }
       },
       "reauth_confirm": {
-        "title": "Anslut SchoolSoft igen",
+        "title": "Anslut SchoolSoft HACS igen",
         "description": "Inloggningen har upphört. Logga in på samma vårdnadshavarkonto igen."
       }
     },

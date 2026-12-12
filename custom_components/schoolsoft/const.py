@@ -4,7 +4,7 @@ from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 DOMAIN = "schoolsoft"
-VERSION = "0.1.3"
+VERSION = "0.1.4"
 CALLBACK_PATH = "/api/schoolsoft/callback"
 SCHOOL_TZ = ZoneInfo("Europe/Stockholm")
 HTTP_TIMEOUT = 20

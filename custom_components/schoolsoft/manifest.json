@@ -1,6 +1,6 @@
 {
   "domain": "schoolsoft",
-  "name": "SchoolSoft",
+  "name": "SchoolSoft HACS",
   "categories": ["productivity_information.calendars_todos"],
   "codeowners": ["@niklasmelin"],
   "config_flow": true,
@@ -10,5 +10,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/niklasmelin/HACS-SchoolSoft/issues",
   "requirements": [],
-  "version": "0.1.3"
+  "version": "0.1.4"
 }

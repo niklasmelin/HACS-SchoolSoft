@@ -68,7 +68,7 @@ class SchoolSoftOAuth(LocalOAuth2ImplementationWithPkce):
 
     @property
     def name(self):
-        return "SchoolSoft guardian"
+        return "SchoolSoft HACS"
 
     @property
     def redirect_uri(self):

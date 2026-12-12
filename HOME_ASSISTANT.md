@@ -1,13 +1,13 @@
-# SchoolSoft Home Assistant integration
+# SchoolSoft HACS
 
 ## Scope and compatibility
 
 This is a custom integration installed under `custom_components/schoolsoft`, not
 a Supervisor add-on. It uses HA's Python process, HTTP callback, configuration
 entries, devices, entities, calendars, and reauthentication flow. All runtime
-files are inside the integration directory; `demo.py` is not imported.
+files are inside the integration directory; `demo/demo.py` is not imported.
 
-Current integration version: **0.1.3**.
+Current integration version: **0.1.4**.
 
 Minimum and tested target: Home Assistant Core **2026.12.1**. Its Python
 requirement is at least 3.14.2; local tests use Python 3.14.4 and the matching
@@ -27,14 +27,14 @@ For a local installation before publication:
 python3 script/build.py
 ```
 
-Extract `dist/schoolsoft-0.1.3.zip` into the HA configuration directory. The
+Extract `dist/schoolsoft-0.1.4.zip` into the HA configuration directory. The
 result must be `config/custom_components/schoolsoft/manifest.json`, not an extra
 nested repository directory. Restart Home Assistant. No YAML credentials or
 `configuration.yaml` integration section are required.
 
 Once the repository content is pushed and accessible, add
 `https://github.com/niklasmelin/HACS-SchoolSoft` in HACS as a custom repository
-of type **Integration**, download SchoolSoft, and restart HA. A custom repository
+of type **Integration**, download SchoolSoft HACS, and restart HA. A custom repository
 installation does not require inclusion in HACS's default catalogue. The CI
 workflow includes hassfest and HACS checks; they only run remotely after push.
 The owner selected **GPL-3.0-only**; see [LICENSE](LICENSE). The same license text
@@ -47,7 +47,7 @@ still need to be checked after pushing the changes.
    URL). The integration chooses an external SSL URL through HA's network helper.
    SchoolSoft and the browser must be able to reach it. A reverse proxy must route
    `/api/schoolsoft/callback` to HA without an extra proxy login challenge.
-2. In HA, open Settings → Devices & services → Add integration → **SchoolSoft**.
+2. In HA, open Settings → Devices & services → Add integration → **SchoolSoft HACS**.
    Enter the tenant slug, such as `nacka`, rather than the complete login URL.
 3. Setup opens SchoolSoft's official guardian page in an external browser. Sign
    in there, including BankID when offered. No school password or BankID secret
@@ -136,7 +136,7 @@ HA setup dialog to find out whether the later API checks succeeded.
 
 ## Repeat setup or sign in again
 
-If initial setup fails or expires, start Add integration → SchoolSoft again and
+If initial setup fails or expires, start Add integration → SchoolSoft HACS again and
 use the new browser login link. Adding the same guardian twice is blocked.
 
 When stored authorization is rejected, HA starts the integration's reauthentication
@@ -147,7 +147,7 @@ creating duplicate entities.
 Reloading the integration fetches data again with the stored credentials; it does
 not start a browser login. This version has no manual reconfigure/options flow.
 To start over voluntarily or change the tenant/account/school, remove the entry
-and add SchoolSoft again. Removing it can discard entity/device customizations.
+and add SchoolSoft HACS again. Removing it can discard entity/device customizations.
 
 ## Credential lifecycle and storage
 
@@ -236,10 +236,11 @@ python3.14 -m venv .venv-ha
 .venv-ha/bin/ruff format --check custom_components tests script
 .venv-ha/bin/python -m pytest --cov=custom_components.schoolsoft --cov-report=term-missing
 .venv-ha/bin/python script/test_package.py
-.venv/bin/python -m unittest -v test_demo
+.venv/bin/python -m unittest discover -s demo -v
 ```
 
-Keep the demo's Requests dependencies in `.venv`; its older pinned Requests
+See [demo setup](demo/README.md) to create its separate environment.
+Keep the demo's Requests dependencies separate from `.venv-ha`; its pinned Requests
 version conflicts with HA's dependency pin. Tests use synthetic data only and
 local HTTP servers, with no SchoolSoft connection or real login.
 
