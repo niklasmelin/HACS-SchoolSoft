@@ -1,5 +1,8 @@
 # SchoolSoft HACS
 
+[![Validate](https://github.com/niklasmelin/HACS-SchoolSoft/actions/workflows/validate.yml/badge.svg)](https://github.com/niklasmelin/HACS-SchoolSoft/actions/workflows/validate.yml)
+[![Coverage](https://codecov.io/gh/niklasmelin/HACS-SchoolSoft/branch/main/graph/badge.svg)](https://codecov.io/gh/niklasmelin/HACS-SchoolSoft)
+
 <img src="custom_components/schoolsoft/brand/icon@2x.png" alt="Smiling schoolhouse with a homework notebook and school lunch" width="160">
 
 SchoolSoft HACS brings your children's classes, homework, tests, and school lunch
