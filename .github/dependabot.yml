@@ -4,12 +4,20 @@ updates:
     directory: "/demo"
     schedule:
       interval: "weekly"
+    target-branch: "development"
+    labels:
+      - "pip dependencies"
+
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
       interval: "weekly"
+    target-branch: "development"
+    labels:
+      - "pip dependencies"
     groups:
       home-assistant-tests:
         patterns:
           - "homeassistant"
           - "pytest-homeassistant"
+
