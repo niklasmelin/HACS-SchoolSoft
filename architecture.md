@@ -39,7 +39,7 @@ sequenceDiagram
     participant Demo as Python demo
     participant SchoolSoft
     User->>Demo: Start CLI
-    Demo->>Demo: Bind localhost callback; generate PKCE and state
+    Demo->>Demo: Bind localhost callback generate PKCE and state
     Demo->>Browser: Open guardian authorization URL
     Browser->>SchoolSoft: User completes offered login method
     SchoolSoft-->>Browser: Redirect with authorization code and state
@@ -48,17 +48,17 @@ sequenceDiagram
     Demo->>SchoolSoft: Exchange code + verifier for access token
     Demo->>SchoolSoft: GET guardian profile (Bearer token)
     SchoolSoft-->>Demo: Authorized children and schools
-    Demo->>Demo: Find unique common school; retain every student
+    Demo->>Demo: Find unique common school, retain every student
     loop Each student, sequentially
         Demo->>Demo: Create fresh Requests session
         Demo->>SchoolSoft: Exchange token + student context for cookies
         Demo->>SchoolSoft: Verify role, organization, and selected student
         Demo->>SchoolSoft: Read lessons / assignments / announcements (cookies)
-        Demo->>Demo: Retain named student record; close student session
+        Demo->>Demo: Retain named student record, close student session
     end
     Demo->>SchoolSoft: Read shared school's lunch menu once (Bearer token)
     Demo-->>User: Print one JSON snapshot with student and shared errors
-    Demo->>Demo: Clear client token/cookies; close session and exit
+    Demo->>Demo: Clear client token/cookies, close session and exit
 ```
 
 There are two distinct API authentication channels:
@@ -591,7 +591,7 @@ sequenceDiagram
     HA->>HA: Save config entry through native storage
     loop Coordinator update
         HA->>SchoolSoft: Renew expired token if needed
-        HA->>HA: Persist replacement token; invalidate old student sessions
+        HA->>HA: Persist replacement token, invalidate old student sessions
         HA->>SchoolSoft: Verified isolated student reads + shared lunch
     end
 ```
