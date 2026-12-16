@@ -5,6 +5,7 @@ from datetime import timedelta
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import Context
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -25,8 +26,14 @@ async def test_real_setup_entities_and_snapshot(hass, loaded, aioclient_mock):
     assert len([item for item in entities if item.domain == "calendar"]) == 4
     assert len(dr.async_entries_for_config_entry(dr.async_get(hass), loaded.entry_id)) == 3
     assert all(hass.states.get(item.entity_id).state != "unavailable" for item in entities)
+    admin = await hass.auth.async_create_user("admin")
     response = await hass.services.async_call(
-        "schoolsoft", "get_snapshot", {}, blocking=True, return_response=True
+        "schoolsoft",
+        "get_snapshot",
+        {},
+        blocking=True,
+        return_response=True,
+        context=Context(user_id=admin.id),
     )
     assert [student["student_name"] for student in response["students"]] == [
         "Alex Example",
@@ -113,7 +120,34 @@ async def test_cannot_read_snapshot_without_loaded_entry(hass, entry):
     from homeassistant.setup import async_setup_component
 
     assert await async_setup_component(hass, "schoolsoft", {})
+    admin = await hass.auth.async_create_user("admin")
     with pytest.raises(HomeAssistantError, match="Select one"):
         await hass.services.async_call(
+            "schoolsoft",
+            "get_snapshot",
+            {},
+            blocking=True,
+            return_response=True,
+            context=Context(user_id=admin.id),
+        )
+
+
+async def test_snapshot_rejects_non_admin_and_anonymous_calls(hass, loaded):
+    admin = await hass.auth.async_create_user("admin")
+    assert admin.is_admin
+    with pytest.raises(HomeAssistantError, match="Administrator access"):
+        await hass.services.async_call(
             "schoolsoft", "get_snapshot", {}, blocking=True, return_response=True
+        )
+
+    user = await hass.auth.async_create_user("operator")
+    assert not user.is_admin
+    with pytest.raises(HomeAssistantError, match="Administrator access"):
+        await hass.services.async_call(
+            "schoolsoft",
+            "get_snapshot",
+            {},
+            blocking=True,
+            return_response=True,
+            context=Context(user_id=user.id),
         )

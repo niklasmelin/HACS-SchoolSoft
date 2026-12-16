@@ -1,5 +1,6 @@
 """SchoolSoft callback guard around Home Assistant's signed OAuth callback."""
 
+import jwt
 from aiohttp import web
 from homeassistant.components import http
 from homeassistant.data_entry_flow import UnknownFlow
@@ -17,7 +18,10 @@ class SchoolSoftCallbackView(OAuth2AuthorizeCallbackView):
     async def get(self, request):
         hass = request.app[http.KEY_HASS]
         encoded = request.query.get("state")
-        state = _decode_jwt(hass, encoded) if encoded else None
+        try:
+            state = _decode_jwt(hass, encoded) if encoded else None
+        except jwt.PyJWTError, TypeError, ValueError:
+            state = None
         if not isinstance(state, dict) or not isinstance(state.get("flow_id"), str):
             return self._expired()
         try:

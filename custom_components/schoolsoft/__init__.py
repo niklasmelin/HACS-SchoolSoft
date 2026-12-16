@@ -16,6 +16,10 @@ async def async_setup(hass, config):
     hass.http.register_view(SchoolSoftCallbackView())
 
     async def get_snapshot(call):
+        user_id = call.context.user_id
+        user = await hass.auth.async_get_user(user_id) if user_id else None
+        if user is None or not user.is_admin:
+            raise HomeAssistantError("Administrator access is required")
         entries = [
             entry
             for entry in hass.config_entries.async_entries(DOMAIN)

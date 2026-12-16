@@ -54,6 +54,10 @@ class SchemaError(SchoolSoftError):
     default_reason = FailureReason.UNSUPPORTED_DATA
 
 
+class SchoolMembershipRevoked(SchemaError):
+    """A valid profile no longer authorizes the configured school."""
+
+
 class RateLimitError(SchoolSoftError):
     """The provider requested a pause."""
 

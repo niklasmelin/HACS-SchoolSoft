@@ -26,6 +26,74 @@ async def test_removed_and_added_students(hass, loaded, provider, freezer):
     assert len(er.async_entries_for_config_entry(er.async_get(hass), loaded.entry_id)) == 17
 
 
+@pytest.mark.parametrize("membership_change", ["empty", "school_removed"])
+async def test_confirmed_membership_revocation_clears_student_data(
+    hass, loaded, provider, freezer, membership_change
+):
+    coordinator = loaded.runtime_data
+    clients = list(coordinator.clients.values())
+    if membership_change == "empty":
+        provider.profile["children"] = []
+    else:
+        for child in provider.profile["children"]:
+            child["schools"][0]["orgId"] = 300002
+
+    freezer.move_to(NOW + timedelta(days=1, minutes=1))
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+    assert all(client.session.closed for client in clients)
+    assert not coordinator._weeks
+    assert coordinator.snapshot()["students"] == []
+    assert coordinator.snapshot()["lunch"] is None
+    assert "No students are authorized" in coordinator.errors["profile"]
+    assert all(
+        not data.active
+        and not data.lessons
+        and not data.assignments
+        and not data.exams
+        and not data.updated
+        for data in coordinator.students.values()
+    )
+    exported = json.dumps(coordinator.snapshot())
+    assert "Alex" not in exported
+    assert "Robin" not in exported
+    assert "Practice fractions" not in exported
+
+
+async def test_profile_transport_failure_preserves_existing_authorization(
+    hass, loaded, provider, freezer
+):
+    coordinator = loaded.runtime_data
+    clients = list(coordinator.clients.values())
+    provider.fail["/eva/api/v1/parent"] = 500
+    freezer.move_to(NOW + timedelta(days=1, minutes=1))
+    await coordinator.async_refresh()
+
+    assert all(data.active for data in coordinator.students.values())
+    assert all(not client.session.closed for client in clients)
+    assert [student["student_name"] for student in coordinator.snapshot()["students"]] == [
+        "Alex Example",
+        "Robin Example",
+    ]
+    assert "profile" in coordinator.errors
+
+
+async def test_guardian_identity_change_clears_cached_personal_data(
+    hass, loaded, provider, freezer
+):
+    coordinator = loaded.runtime_data
+    provider.profile["userId"] = 999
+    freezer.move_to(NOW + timedelta(days=1, minutes=1))
+
+    await coordinator.async_refresh()
+
+    assert all(not data.active for data in coordinator.students.values())
+    assert coordinator.snapshot()["students"] == []
+    assert coordinator.snapshot()["lunch"] is None
+    assert all(client.session.closed for client in coordinator.clients.values())
+
+
 async def test_rate_limit_stops_other_source_requests(
     hass, loaded, provider, freezer, aioclient_mock
 ):
