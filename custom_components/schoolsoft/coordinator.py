@@ -169,11 +169,22 @@ class SchoolSoftCoordinator(DataUpdateCoordinator):
                         for student_id, data in self.students.items():
                             await self._deactivate_student(student_id, data)
                         self.profile_updated = now
+                        self.lunch = []
+                        self.lunch_updated = None
+                        self.lunch_monday = None
+                        self.errors["lunch"] = "No students are authorized at the configured school"
                         self.errors["profile"] = (
                             "No students are authorized at the configured school"
                         )
                     if choices is not None:
                         if choices[0].user_id != self.entry.data["guardian_id"]:
+                            for student_id, data in self.students.items():
+                                await self._deactivate_student(student_id, data)
+                            self.lunch = []
+                            self.lunch_updated = None
+                            self.lunch_monday = None
+                            self.errors["lunch"] = "SchoolSoft guardian identity changed"
+                            self.errors["profile"] = "SchoolSoft guardian identity changed"
                             raise ConfigEntryAuthFailed("SchoolSoft guardian identity changed")
                         active = {choice.child_id for choice in choices}
                         for student_id, data in self.students.items():
@@ -230,10 +241,13 @@ class SchoolSoftCoordinator(DataUpdateCoordinator):
                     except SchoolSoftError as error:
                         data.errors[key] = str(error)
             if (
-                self.lunch_updated is None
-                or now - self.lunch_updated >= LUNCH_INTERVAL
-                or monday != self.lunch_monday
-                or "lunch" in self.errors
+                any(data.active for data in self.students.values())
+                and (
+                    self.lunch_updated is None
+                    or now - self.lunch_updated >= LUNCH_INTERVAL
+                    or monday != self.lunch_monday
+                    or "lunch" in self.errors
+                )
             ):
                 try:
                     token = await self._token()

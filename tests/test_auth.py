@@ -86,7 +86,8 @@ async def test_native_callback_signed_state(hass, provider, hass_client_no_auth)
 
 
 @pytest.mark.parametrize(
-    "kind", ["missing_state", "removed_flow", "foreign_handler", "wrong_redirect"]
+    "kind",
+    ["missing_state", "malformed_state", "removed_flow", "foreign_handler", "wrong_redirect"],
 )
 async def test_guarded_callback_rejects_invalid_or_unrelated_return(
     hass, hass_client_no_auth, aioclient_mock, kind
@@ -96,6 +97,8 @@ async def test_guarded_callback_rejects_invalid_or_unrelated_return(
     state = query["state"][0]
     if kind == "removed_flow":
         hass.config_entries.flow.async_abort(result["flow_id"])
+    elif kind == "malformed_state":
+        state = "not-a-signed-state"
     elif kind == "wrong_redirect":
         state = _encode_jwt(
             hass,

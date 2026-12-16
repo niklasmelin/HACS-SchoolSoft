@@ -45,6 +45,7 @@ async def test_confirmed_membership_revocation_clears_student_data(
     assert all(client.session.closed for client in clients)
     assert not coordinator._weeks
     assert coordinator.snapshot()["students"] == []
+    assert coordinator.snapshot()["lunch"] is None
     assert "No students are authorized" in coordinator.errors["profile"]
     assert all(
         not data.active
@@ -76,6 +77,21 @@ async def test_profile_transport_failure_preserves_existing_authorization(
         "Robin Example",
     ]
     assert "profile" in coordinator.errors
+
+
+async def test_guardian_identity_change_clears_cached_personal_data(
+    hass, loaded, provider, freezer
+):
+    coordinator = loaded.runtime_data
+    provider.profile["userId"] = 999
+    freezer.move_to(NOW + timedelta(days=1, minutes=1))
+
+    await coordinator.async_refresh()
+
+    assert all(not data.active for data in coordinator.students.values())
+    assert coordinator.snapshot()["students"] == []
+    assert coordinator.snapshot()["lunch"] is None
+    assert all(client.session.closed for client in coordinator.clients.values())
 
 
 async def test_rate_limit_stops_other_source_requests(
