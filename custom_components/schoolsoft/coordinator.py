@@ -27,7 +27,7 @@ from .const import (
     UPDATE_INTERVAL,
     WORK_INTERVAL,
 )
-from .errors import AccessError, RateLimitError, SchoolSoftError
+from .errors import AccessError, RateLimitError, SchoolMembershipRevoked, SchoolSoftError
 from .models import StudentData, group_work, json_data, parse_profile
 from .oauth import SchoolSoftOAuth
 
@@ -158,27 +158,37 @@ class SchoolSoftCoordinator(DataUpdateCoordinator):
             monday = today - timedelta(days=today.weekday())
             try:
                 if self.profile_updated is None or now - self.profile_updated >= PROFILE_INTERVAL:
-                    choices = parse_profile(await self._profile(), self.entry.data["org_id"])
-                    if choices[0].user_id != self.entry.data["guardian_id"]:
-                        raise ConfigEntryAuthFailed("SchoolSoft guardian identity changed")
-                    active = {choice.child_id for choice in choices}
-                    for student_id, data in self.students.items():
-                        if student_id not in active:
-                            data.active = False
-                            data.errors["session"] = (
-                                "Student is no longer authorized at this school"
-                            )
-                            await self.clients[student_id].async_close()
-                    for choice in choices:
-                        existing = self.students.get(choice.child_id)
-                        if existing is None or not existing.active:
-                            self.students[choice.child_id] = StudentData(choice)
-                            self.clients[choice.child_id] = self.api.student(choice)
-                        else:
-                            existing.choice = choice
-                    self.school_name = choices[0].school_name
-                    self.profile_updated = now
-                    self.errors.pop("profile", None)
+                    try:
+                        choices = parse_profile(await self._profile(), self.entry.data["org_id"])
+                    except SchoolMembershipRevoked:
+                        if not self.students:
+                            raise UpdateFailed(
+                                "SchoolSoft profile could not be loaded"
+                            ) from None
+                        choices = None
+                        for student_id, data in self.students.items():
+                            await self._deactivate_student(student_id, data)
+                        self.profile_updated = now
+                        self.errors["profile"] = (
+                            "No students are authorized at the configured school"
+                        )
+                    if choices is not None:
+                        if choices[0].user_id != self.entry.data["guardian_id"]:
+                            raise ConfigEntryAuthFailed("SchoolSoft guardian identity changed")
+                        active = {choice.child_id for choice in choices}
+                        for student_id, data in self.students.items():
+                            if student_id not in active:
+                                await self._deactivate_student(student_id, data)
+                        for choice in choices:
+                            existing = self.students.get(choice.child_id)
+                            if existing is None or not existing.active:
+                                self.students[choice.child_id] = StudentData(choice)
+                                self.clients[choice.child_id] = self.api.student(choice)
+                            else:
+                                existing.choice = choice
+                        self.school_name = choices[0].school_name
+                        self.profile_updated = now
+                        self.errors.pop("profile", None)
             except ConfigEntryAuthFailed:
                 raise
             except SchoolSoftError:
@@ -249,10 +259,28 @@ class SchoolSoftCoordinator(DataUpdateCoordinator):
             self._schedule_boundary()
             return self.snapshot()
 
+    async def _deactivate_student(self, student_id, data):
+        data.active = False
+        data.lessons.clear()
+        data.assignments.clear()
+        data.exams.clear()
+        data.updated.clear()
+        data.searched_from = None
+        data.searched_to = None
+        data.errors["session"] = "Student is no longer authorized at this school"
+        client = self.clients.get(student_id)
+        if client:
+            await client.async_close()
+        self._weeks = {
+            key: value for key, value in self._weeks.items() if key[0] != student_id
+        }
+
     def snapshot(self):
         now = dt_util.utcnow().astimezone(SCHOOL_TZ)
         students = []
         for data in self.students.values():
+            if not data.active:
+                continue
             upcoming = next(
                 (item for item in data.lessons if item.start.timestamp() > now.timestamp()), None
             )

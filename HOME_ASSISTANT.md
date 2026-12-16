@@ -7,7 +7,7 @@ a Supervisor add-on. It uses HA's Python process, HTTP callback, configuration
 entries, devices, entities, calendars, and reauthentication flow. All runtime
 files are inside the integration directory; `demo/demo.py` is not imported.
 
-Current integration version: **0.1.4**.
+Current integration version: **0.1.5**.
 
 Minimum and tested target: Home Assistant Core **2026.12.1**. Its Python
 requirement is at least 3.14.2; local tests use Python 3.14.4 and the matching
@@ -27,7 +27,7 @@ For a local installation before publication:
 python3 script/build.py
 ```
 
-Extract `dist/schoolsoft-0.1.4.zip` into the HA configuration directory. The
+Extract `dist/schoolsoft-0.1.5.zip` into the HA configuration directory. The
 result must be `config/custom_components/schoolsoft/manifest.json`, not an extra
 nested repository directory. Restart Home Assistant. No YAML credentials or
 `configuration.yaml` integration section are required.
@@ -203,7 +203,8 @@ Undated work remains in the snapshot's `uncertain` group. Announced tests remain
 a separate snapshot feed to avoid duplicating the assignment calendar. Their
 visibility dates are not asserted to be actual test dates.
 
-The snapshot action returns all named students and one lunch section:
+The administrator-only snapshot action returns all currently authorized students
+and one lunch section:
 
 ```yaml
 action: schoolsoft.get_snapshot
@@ -211,11 +212,18 @@ data: {}
 response_variable: schoolsoft_data
 ```
 
-Use `entry_id` when several guardian entries are loaded. The response is cached;
+Calls require an authenticated Home Assistant administrator; anonymous and
+non-admin users are denied. Use `entry_id` when several guardian entries are
+loaded. The response is cached;
 it does not force an upstream poll. Source failure gives `null` plus an error,
 distinct from a successful empty list. Corresponding entities become unavailable;
 unrelated sources can remain available. Stable IDs use account/student/school IDs,
 so two students with the same name remain separate.
+
+A successful profile refresh that confirms the configured school no longer
+authorizes any students closes their sessions and removes their cached student
+data from snapshots. A temporary or malformed profile response is treated as an
+uncertain refresh failure, not as confirmed revocation.
 
 Classes are polled every 10 minutes for the current and following week,
 assignments/announcements every 20 minutes, lunch every 6 hours (also when the

@@ -5,7 +5,7 @@ from datetime import date
 
 import pytest
 
-from custom_components.schoolsoft.errors import SchemaError
+from custom_components.schoolsoft.errors import SchemaError, SchoolMembershipRevoked
 from custom_components.schoolsoft.models import (
     group_work,
     json_data,
@@ -47,6 +47,11 @@ def test_profile_uses_ids_and_shared_school():
     profile["children"][1]["schools"][0]["orgId"] = 999
     with pytest.raises(SchemaError):
         parse_profile(profile)
+
+
+def test_profile_distinguishes_revoked_membership_from_invalid_shape():
+    with pytest.raises(SchoolMembershipRevoked):
+        parse_profile({"userId": 1, "children": []}, org_id=300001)
 
 
 @pytest.mark.parametrize(

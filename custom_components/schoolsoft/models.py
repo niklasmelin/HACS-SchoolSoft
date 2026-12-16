@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass, field, is_dataclass
 from datetime import date, datetime, timedelta
 
 from .const import SCHOOL_TZ
-from .errors import SchemaError, SchoolSelectionRequired
+from .errors import SchemaError, SchoolMembershipRevoked, SchoolSelectionRequired
 
 
 def text(value):
@@ -88,16 +88,20 @@ def parse_profile(data, org_id=None):
                 user_id, child_id, school_id, name or "Unnamed student", school_names[school_id]
             )
     if not students:
+        if org_id is not None:
+            raise SchoolMembershipRevoked("No authorized students at the configured school")
         raise SchemaError("No authorized students")
     common = set.intersection(*(set(schools) for schools in students.values()))
     if not common:
+        if org_id is not None:
+            raise SchoolMembershipRevoked("The configured school is no longer shared")
         raise SchemaError("The students have no common school")
     if org_id is None:
         if len(common) != 1:
             raise SchoolSelectionRequired({str(key): school_names[key] for key in sorted(common)})
         org_id = next(iter(common))
     if org_id not in common:
-        raise SchemaError("Configured school is not shared by all students")
+        raise SchoolMembershipRevoked("The configured school is no longer shared")
     return [memberships[org_id] for memberships in students.values()]
 
 

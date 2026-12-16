@@ -8,7 +8,7 @@ SchoolSoft HACS brings your children's classes, homework, tests, and school lunc
 into Home Assistant. It is an unofficial custom integration installed through
 HACS, independent of the official SchoolSoft application.
 
-**Version 0.1.4 · Minimum Home Assistant Core 2026.12.1.**
+**Version 0.1.5 · Minimum Home Assistant Core 2026.12.1.**
 The user has confirmed working Home Assistant setup. Other schools and accounts,
 and long-term token renewal, still need verification.
 
@@ -21,7 +21,8 @@ Each student has separate data and entities:
 
 Two shared lunch sensors provide today's lunch and the week's menu for the
 common school. The `schoolsoft.get_snapshot` action returns structured data for
-all students, with names on each student record and one shared lunch section.
+all currently authorized students, with names on each student record and one
+shared lunch section. Only Home Assistant administrators can call this action.
 
 Announcement dates can describe visibility periods rather than actual test
 dates. Check SchoolSoft before treating them as deadlines.
