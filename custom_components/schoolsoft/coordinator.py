@@ -162,9 +162,7 @@ class SchoolSoftCoordinator(DataUpdateCoordinator):
                         choices = parse_profile(await self._profile(), self.entry.data["org_id"])
                     except SchoolMembershipRevoked:
                         if not self.students:
-                            raise UpdateFailed(
-                                "SchoolSoft profile could not be loaded"
-                            ) from None
+                            raise UpdateFailed("SchoolSoft profile could not be loaded") from None
                         choices = None
                         for student_id, data in self.students.items():
                             await self._deactivate_student(student_id, data)
@@ -240,14 +238,11 @@ class SchoolSoftCoordinator(DataUpdateCoordinator):
                         data.errors.pop(key, None)
                     except SchoolSoftError as error:
                         data.errors[key] = str(error)
-            if (
-                any(data.active for data in self.students.values())
-                and (
-                    self.lunch_updated is None
-                    or now - self.lunch_updated >= LUNCH_INTERVAL
-                    or monday != self.lunch_monday
-                    or "lunch" in self.errors
-                )
+            if any(data.active for data in self.students.values()) and (
+                self.lunch_updated is None
+                or now - self.lunch_updated >= LUNCH_INTERVAL
+                or monday != self.lunch_monday
+                or "lunch" in self.errors
             ):
                 try:
                     token = await self._token()
@@ -285,9 +280,7 @@ class SchoolSoftCoordinator(DataUpdateCoordinator):
         client = self.clients.get(student_id)
         if client:
             await client.async_close()
-        self._weeks = {
-            key: value for key, value in self._weeks.items() if key[0] != student_id
-        }
+        self._weeks = {key: value for key, value in self._weeks.items() if key[0] != student_id}
 
     def snapshot(self):
         now = dt_util.utcnow().astimezone(SCHOOL_TZ)

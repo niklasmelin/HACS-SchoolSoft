@@ -20,7 +20,7 @@ class SchoolSoftCallbackView(OAuth2AuthorizeCallbackView):
         encoded = request.query.get("state")
         try:
             state = _decode_jwt(hass, encoded) if encoded else None
-        except (jwt.PyJWTError, TypeError, ValueError):
+        except jwt.PyJWTError, TypeError, ValueError:
             state = None
         if not isinstance(state, dict) or not isinstance(state.get("flow_id"), str):
             return self._expired()
